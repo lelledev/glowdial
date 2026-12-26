@@ -20,6 +20,14 @@ The project has two apps, built from the same `Glowdial` folder: Glowdial, and G
 - Each app has its own entitlements file. Glowdial Lite has no sandbox exceptions.
 - Build both after each change. The workflow also checks that Glowdial Lite has no undocumented functions.
 
+## Releases
+
+1. Set `MARKETING_VERSION` to the new version for both apps, and merge that. App Store Connect needs a higher version each time.
+2. Lelle pushes a tag with that version to `main`, such as `v1.0`, and approves the Production environment.
+3. The Release workflow publishes both apps on GitHub and uploads Glowdial Lite to App Store Connect. Lelle submits it for review there.
+
+Never push a version tag yourself.
+
 ## Languages
 
 The text is in two String Catalogs: `Glowdial/Localizable.xcstrings`, and `Glowdial/AppShortcuts.xcstrings` for the phrases that people say to Siri. The source language is American English.
