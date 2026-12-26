@@ -26,7 +26,7 @@ struct BrightnessSlider: View {
     }
 
     /// As dark as the speakers next to the slider in the Sound menu.
-    private static let symbolStyle = AnyShapeStyle(.primary.opacity(0.75))
+    private static let symbolStyle = AnyShapeStyle(.primary.opacity(0.58))
 
     private var hasExtraDimming: Bool { range.lowerBound < 0 }
 
