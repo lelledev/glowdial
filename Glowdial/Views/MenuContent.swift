@@ -117,6 +117,7 @@ private struct BrightnessPage: View {
                     range: store.sharedRange,
                     brightness: sharedBrightness
                 )
+                .modifier(MenuHighlight())
             } else {
                 ForEach(store.displays) { display in
                     DisplayRow(display: display)
@@ -167,6 +168,8 @@ private struct DisplayRow: View {
                     .padding(.bottom, 6)
             }
         }
+        // Everything about a display lights up together, also its slider.
+        .modifier(MenuHighlight())
     }
 
     private var brightness: Binding<Double> {
@@ -196,7 +199,6 @@ private struct BrightnessControl: View {
             }
             .padding(.horizontal, MenuMetrics.inset)
             .frame(height: MenuMetrics.rowHeight)
-            .modifier(MenuHighlight())
 
             BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
                 // The mark for extra dimming makes a slider taller, but the rows stay where they are.
