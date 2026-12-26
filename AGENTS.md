@@ -22,6 +22,8 @@ The project has two apps, built from the same `Glowdial` folder: Glowdial, and G
 
 ## Releases
 
+Both apps share Glowdial's own version numbers, not those of macOS: 1.0.1 for fixes, 1.1 for new features, 2.0 for big changes. The first release is 1.0.
+
 1. Set `MARKETING_VERSION` to the new version for both apps, and merge that. App Store Connect needs a higher version each time.
 2. Lelle pushes a tag with that version to `main`, such as `v1.0`, and approves the Production environment.
 3. The Release workflow publishes both apps on GitHub and uploads Glowdial Lite to App Store Connect. Lelle submits it for review there.
