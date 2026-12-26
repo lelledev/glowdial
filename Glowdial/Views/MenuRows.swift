@@ -76,7 +76,6 @@ struct MenuToggle<Label: View, Accessory: View>: View {
                 MenuIcon(symbol: symbol, isOn: isOn)
                 text
             }
-            .padding(.vertical, note == nil ? 0 : 4)
         }
         .buttonStyle(MenuRowButtonStyle(height: MenuMetrics.rowHeight))
         .accessibilityRepresentation {
@@ -96,8 +95,8 @@ struct MenuToggle<Label: View, Accessory: View>: View {
 }
 
 extension MenuToggle where Accessory == EmptyView {
-    init(symbol: String, note: LocalizedStringKey? = nil, isOn: Binding<Bool>, @ViewBuilder label: () -> Label) {
-        self.init(symbol: symbol, note: note, isOn: isOn, label: label, accessory: { EmptyView() })
+    init(symbol: String, isOn: Binding<Bool>, @ViewBuilder label: () -> Label) {
+        self.init(symbol: symbol, isOn: isOn, label: label, accessory: { EmptyView() })
     }
 }
 

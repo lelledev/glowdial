@@ -14,7 +14,7 @@ struct BrightnessSlider: View {
         HStack(spacing: 6) {
             if hasSymbols {
                 if hasExtraDimming {
-                    symbol("moon.fill", style: brightness < 0 ? AnyShapeStyle(Color.extraDimming) : AnyShapeStyle(.secondary))
+                    symbol("moon.fill", style: brightness < 0 ? AnyShapeStyle(Color.extraDimming) : Self.symbolStyle)
                         .help("Extra dim")
                 } else {
                     symbol("sun.min.fill")
@@ -25,9 +25,12 @@ struct BrightnessSlider: View {
         }
     }
 
+    /// As dark as the speakers next to the slider in the Sound menu.
+    private static let symbolStyle = AnyShapeStyle(.primary.opacity(0.75))
+
     private var hasExtraDimming: Bool { range.lowerBound < 0 }
 
-    private func symbol(_ name: String, style: AnyShapeStyle = AnyShapeStyle(.secondary)) -> some View {
+    private func symbol(_ name: String, style: AnyShapeStyle = symbolStyle) -> some View {
         Image(systemName: name)
             .foregroundStyle(style)
             // The same width for each, so that all sliders in the menu start and end at the same place.

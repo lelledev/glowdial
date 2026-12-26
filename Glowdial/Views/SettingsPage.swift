@@ -142,13 +142,11 @@ private struct DisplaySettings: View {
             }
             if store.connected.count > 1 { MatchingSettings() }
             if store.displays.contains(where: { $0.method == .monitor }) {
-                MenuToggle(
-                    symbol: "moon.fill",
-                    note: "Goes on below a monitor’s lowest brightness. It darkens the picture, not the backlight, so colors lose contrast.",
-                    isOn: $store.allowsExtraDimming
-                ) {
+                MenuToggle(symbol: "moon.fill", isOn: $store.allowsExtraDimming) {
                     Text("Allow extra dimming")
                 }
+                SettingsNote("Goes on below a monitor’s lowest brightness. It darkens the picture, not the backlight, so colors lose contrast.")
+                    .besideIcons()
             }
             if Edition.isLite {
                 SettingsNote("Glowdial Lite makes the picture darker. The backlight stays the same.")
