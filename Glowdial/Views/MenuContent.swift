@@ -100,7 +100,8 @@ private struct BrightnessPage: View {
                 .fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, MenuMetrics.inset)
-                .padding(.vertical, 4)
+                .padding(.top, 6)
+                .padding(.bottom, 4)
 
             if store.isLoading {
                 ProgressView("Looking for displays…")

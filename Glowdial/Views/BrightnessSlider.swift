@@ -41,7 +41,6 @@ struct BrightnessSlider: View {
         slider
             .labelsHidden()
             .tint(brightness < 0 ? .extraDimming : nil)
-            .accessibilityLabel(title)
             .accessibilityValue(BrightnessText.words(for: brightness))
     }
 
