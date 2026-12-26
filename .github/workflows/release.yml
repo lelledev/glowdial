@@ -1,0 +1,159 @@
+name: Release
+
+# Runs when Lelle pushes a tag such as v1.0. Both jobs wait until the Production environment
+# is approved, and only then get its secrets.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+jobs:
+  check:
+    name: Check the version and the tests
+    runs-on: xcode-27
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check that the tag is on main and matches both apps
+        id: version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          [[ $version =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::$GITHUB_REF_NAME isn't a version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::The tag isn't on main"; exit 1; }
+          for target in "Glowdial" "Glowdial Lite"; do
+            settings=$(xcodebuild -project Glowdial.xcodeproj -target "$target" -configuration Release -showBuildSettings)
+            found=$(awk '$1 == "MARKETING_VERSION" { print $3 }' <<< "$settings")
+            [[ $found == "$version" ]] || { echo "::error::$target has version $found, not $version"; exit 1; }
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Test the package
+        run: swift test --package-path Packages/DisplayControl
+
+  github:
+    name: Publish both apps on GitHub
+    needs: check
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: Production
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Apple can't sign with Developer ID in the cloud when an API key signs in, so this needs the certificate.
+      - name: Install the certificate
+        env:
+          CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain=$RUNNER_TEMP/release.keychain-db
+          password=$(uuidgen)
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+
+      - name: Build and sign
+        run: |
+          for app in "Glowdial" "Glowdial Lite"; do
+            xcodebuild build \
+              -project Glowdial.xcodeproj -scheme "$app" -configuration Release \
+              -destination generic/platform=macOS -derivedDataPath build/DerivedData \
+              CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
+              DEVELOPMENT_TEAM="$TEAM_ID" OTHER_CODE_SIGN_FLAGS=--timestamp \
+              CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER))
+          done
+
+      - name: Have Apple check both apps for malware
+        env:
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          mkdir release
+          key=$RUNNER_TEMP/key.p8
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY" > "$key"
+          for app in "Glowdial" "Glowdial Lite"; do
+            path="build/DerivedData/Build/Products/Release/$app.app"
+            codesign --verify --deep --strict "$path"
+            ditto -c -k --keepParent "$path" "$RUNNER_TEMP/upload.zip"
+            xcrun notarytool submit "$RUNNER_TEMP/upload.zip" --wait --timeout 30m \
+              --key "$key" --key-id "$KEY_ID" --issuer "$ISSUER_ID"
+            xcrun stapler staple "$path"
+            spctl --assess --type execute --verbose "$path"
+            ditto -c -k --keepParent "$path" "release/${app// /-}-$VERSION.zip"
+          done
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/*.zip --verify-tag --generate-notes --title "Glowdial $VERSION"
+
+  app-store:
+    name: Upload Glowdial Lite to App Store Connect
+    needs: check
+    runs-on: xcode-27
+    timeout-minutes: 40
+    environment: Production
+    env:
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Signed without an identity here, which keeps the entitlements. The next step signs it for the store.
+      - name: Archive
+        run: >
+          xcodebuild archive
+          -project Glowdial.xcodeproj -scheme "Glowdial Lite" -configuration Release
+          -destination generic/platform=macOS -derivedDataPath build/DerivedData
+          -archivePath build/GlowdialLite.xcarchive
+          CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER))
+
+      - name: Sign and upload
+        env:
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          key=$RUNNER_TEMP/key.p8
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY" > "$key"
+          options=$RUNNER_TEMP/ExportOptions.plist
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          xcodebuild -exportArchive \
+            -archivePath build/GlowdialLite.xcarchive -exportPath build/export -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
