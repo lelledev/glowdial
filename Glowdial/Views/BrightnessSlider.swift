@@ -31,7 +31,7 @@ struct BrightnessSlider: View {
         Image(systemName: name)
             .foregroundStyle(style)
             // The same width for each, so that all sliders in the menu start and end at the same place.
-            .frame(width: 18)
+            .frame(width: 14)
             // The mark at 0 is under the track, so the track is a bit above the slider's center.
             .offset(y: hasExtraDimming ? -1 : 0)
             .accessibilityHidden(true)

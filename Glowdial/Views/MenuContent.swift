@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The sizes of the Sound menu in the macOS menu bar, which this menu follows.
 enum MenuMetrics {
+    static let width: CGFloat = 308
     /// The space around the highlight of a row, and the space inside it. Together they're the margin of the text.
     static let highlightMargin: CGFloat = 5
-    static let inset: CGFloat = 5
+    static let inset: CGFloat = 9
+    static let highlightRadius: CGFloat = 10
 }
 
 /// The panel that opens from the menu bar. It shows the sliders, or the settings in their place.
@@ -36,7 +38,7 @@ struct MenuContent: View {
             }
         }
         .padding(MenuMetrics.highlightMargin)
-        .frame(width: 320)
+        .frame(width: MenuMetrics.width)
         .animation(Self.motion, value: layout)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { newHeight in
@@ -101,7 +103,7 @@ private struct BrightnessPage: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, MenuMetrics.inset)
                 .padding(.top, 6)
-                .padding(.bottom, 4)
+                .padding(.bottom, 3)
 
             if store.isLoading {
                 ProgressView("Looking for displays…")
@@ -153,7 +155,7 @@ private struct BrightnessPage: View {
 }
 
 struct MenuSeparator: View {
-    var spacing: CGFloat = 6
+    var spacing: CGFloat = 5
 
     var body: some View {
         Divider()
@@ -202,18 +204,21 @@ private struct BrightnessControl: View {
     @Binding var brightness: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 MenuIcon(symbol: symbol)
                 DisplayName(name: name, role: role)
                 Spacer()
                 BrightnessText(brightness: brightness)
             }
+            .frame(height: 32)
 
             BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
+                // The mark for extra dimming makes a slider taller, but the rows stay where they are.
+                .frame(height: 20)
         }
         .padding(.horizontal, MenuMetrics.inset)
-        .padding(.vertical, 5)
+        .padding(.bottom, 3)
     }
 }
 
@@ -283,8 +288,8 @@ private struct MenuRow<Label: View>: View {
         label
             .padding(.horizontal, MenuMetrics.inset)
             .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
-            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: 6))
-            .contentShape(.rect(cornerRadius: 6))
+            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: MenuMetrics.highlightRadius))
+            .contentShape(.rect(cornerRadius: MenuMetrics.highlightRadius))
             .onHover { isHovered = $0 }
     }
 }

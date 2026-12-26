@@ -28,8 +28,8 @@ struct SettingsPage: View {
                     ShortcutSettings()
                     MenuSeparator(spacing: SettingsMetrics.spacing)
                     GeneralSettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
-                    SupportSettings()
+                    SettingsFooter()
+                        .padding(.top, SettingsMetrics.spacing)
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -201,7 +201,7 @@ private struct MatchingSettings: View {
 
         SettingsToggle(title: Text("Match how bright displays look"), isOn: $store.matchesDisplays)
         if store.matchesDisplays, !store.displays.isEmpty {
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
                     Text(verbatim: "")
                     Text("At 0%")
@@ -215,7 +215,7 @@ private struct MatchingSettings: View {
                         // A long name would leave no room for the sliders.
                         Text(display.name)
                             .lineLimit(1)
-                            .frame(width: 72, alignment: .leading)
+                            .frame(width: 66, alignment: .leading)
                             .help(Text(verbatim: display.name))
                         slider(for: display, at: .low, title: "At 0%")
                         slider(for: display, at: .high, title: "At 100%")
@@ -240,7 +240,7 @@ private struct MatchingSettings: View {
             .controlSize(.small)
             BrightnessText(brightness: level.wrappedValue)
                 .lineLimit(1)
-                .frame(width: 38, alignment: .trailing)
+                .frame(width: 36, alignment: .trailing)
         }
     }
 }
@@ -304,7 +304,7 @@ private struct DayNightSettings: View {
         SettingsSection("Day and Night") {
             SettingsToggle(title: Text("Follow light and dark mode"), isOn: $dayNight.isEnabled)
             if dayNight.isEnabled, !store.displays.isEmpty {
-                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow {
                         Text(verbatim: "")
                         Text(Appearance.light.title)
@@ -331,7 +331,7 @@ private struct DayNightSettings: View {
             // A long name would leave no room for the sliders.
             Text(name)
                 .lineLimit(1)
-                .frame(width: 72, alignment: .leading)
+                .frame(width: 66, alignment: .leading)
                 .help(Text(verbatim: name))
             LevelSlider(name: name, display: display, appearance: .light)
             LevelSlider(name: name, display: display, appearance: .dark)
@@ -355,7 +355,7 @@ private struct LevelSlider: View {
             .controlSize(.small)
             BrightnessText(brightness: level.wrappedValue, showsOnlySymbol: true)
                 .lineLimit(1)
-                .frame(width: 38, alignment: .trailing)
+                .frame(width: 36, alignment: .trailing)
         }
     }
 
@@ -487,36 +487,22 @@ private struct GeneralSettings: View {
     }
 }
 
-/// Where to get help, and what this version is. The links open in the browser and the mail app.
-private struct SupportSettings: View {
+/// Which version this is, with links that open in the browser.
+private struct SettingsFooter: View {
     private static let website = URL(string: "https://lelle.dev/glowdial")!
+    // Apps in the Mac App Store need this link.
     private static let privacyPolicy = URL(string: "https://lelle.dev/glowdial/privacy")!
-    private static let newIssue = URL(string: "https://github.com/lelledev/glowdial/issues/new/choose")!
-
-    /// An email that already says which version the person uses.
-    private static var email: URL {
-        var components = URLComponents()
-        components.scheme = "mailto"
-        components.path = "support@lelle.dev"
-        components.queryItems = [URLQueryItem(name: "subject", value: "\(Edition.name) \(Bundle.main.version)")]
-        return components.url!
-    }
 
     var body: some View {
-        SettingsSection("Support") {
-            SettingsRow(title: "Report a problem or an idea") {
-                Link("GitHub", destination: Self.newIssue)
-                Link("Email", destination: Self.email)
+        VStack(alignment: .leading, spacing: 1) {
+            SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
+            HStack(spacing: 12) {
+                Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
+                Link("Privacy Policy", destination: Self.privacyPolicy)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
-                HStack(spacing: 12) {
-                    Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
-                    Link("Privacy Policy", destination: Self.privacyPolicy)
-                }
-                .font(.caption)
-            }
+            .font(.caption)
         }
+        .padding(.horizontal, MenuMetrics.inset)
     }
 }
 

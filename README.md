@@ -92,7 +92,7 @@ This is everything Glowdial uses, and why. Glowdial Lite doesn't use the ones ma
 
 In Glowdial, the App Sandbox has two exceptions, for the control channel (`DCPAVServiceProxyUserClient`) and the brightness service (`com.apple.backlightd`). Glowdial Lite has none.
 
-The links in the settings open in your browser or your mail app. The email link fills in the name and number of your version, and you decide whether to send it.
+The links in the settings open in your browser.
 
 Glowdial saves these things, only on your Mac:
 
