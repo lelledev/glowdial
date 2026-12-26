@@ -33,6 +33,7 @@ Use only one of them at a time, because both change the same displays.
 | **Automatic detection** | Finds displays when they connect or wake up. **Detect Displays** searches again. |
 | **Automation** | Sets brightness from Shortcuts, Spotlight and Siri. |
 | **Clean quit** | When you quit, each display goes back to how it was before. |
+| **Light and dark icon** | The app icon has a light and a dark version. To switch it with light and dark mode, open Appearance in System Settings and set **Icon & widget style** to **Dark**, then **Auto**. |
 
 \* Off until you turn it on in the settings.<br>
 ¹ In Glowdial Lite, only while no built-in or Apple display is connected. macOS needs the keys for those.<br>
