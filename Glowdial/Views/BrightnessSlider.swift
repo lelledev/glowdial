@@ -32,8 +32,6 @@ struct BrightnessSlider: View {
             .foregroundStyle(style)
             // The same width for each, so that all sliders in the menu start and end at the same place.
             .frame(width: 14)
-            // The mark at 0 is under the track, so the track is a bit above the slider's center.
-            .offset(y: hasExtraDimming ? -1 : 0)
             .accessibilityHidden(true)
     }
 
@@ -42,6 +40,8 @@ struct BrightnessSlider: View {
             .labelsHidden()
             .tint(brightness < 0 ? .extraDimming : nil)
             .accessibilityValue(BrightnessText.words(for: brightness))
+            // The mark at 0 is under the track, which moves the track a point above the slider's center.
+            .offset(y: hasExtraDimming ? 1 : 0)
     }
 
     @ViewBuilder private var slider: some View {

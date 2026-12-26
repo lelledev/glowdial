@@ -240,7 +240,7 @@ private struct MatchingSettings: View {
             .controlSize(.small)
             BrightnessText(brightness: level.wrappedValue)
                 .lineLimit(1)
-                .frame(width: 36, alignment: .trailing)
+                .frame(width: 38, alignment: .trailing)
         }
     }
 }
@@ -355,7 +355,7 @@ private struct LevelSlider: View {
             .controlSize(.small)
             BrightnessText(brightness: level.wrappedValue, showsOnlySymbol: true)
                 .lineLimit(1)
-                .frame(width: 36, alignment: .trailing)
+                .frame(width: 38, alignment: .trailing)
         }
     }
 

@@ -18,8 +18,10 @@ struct MenuContent: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     @State private var showsSettings = false
-    /// The height of the page, or `nil` until it's known.
+    /// The height of the page. It only changes when the page does, so it stays when the menu closes.
     @State private var height: CGFloat?
+    /// The menu opens at its full height, and only moves after that.
+    @State private var isOpen = false
 
     private static let motion = Animation.smooth(duration: 0.25)
 
@@ -42,12 +44,12 @@ struct MenuContent: View {
         .animation(Self.motion, value: layout)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { newHeight in
-            // The menu opens at its full height, and only moves after that.
-            withAnimation(height == nil ? nil : Self.motion) { height = newHeight }
+            withAnimation(isOpen ? Self.motion : nil) { height = newHeight }
         }
-        .modifier(AnimatedHeight(height: height))
+        .modifier(AnimatedHeight(height: isOpen ? height : nil))
         // The menu hangs from the menu bar, so only its bottom edge moves.
         .windowResizeAnchor(.topLeading)
+        .onAppear { isOpen = true }
         .onDisappear(perform: showSliders)
     }
 
@@ -71,7 +73,7 @@ struct MenuContent: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             showsSettings = false
-            height = nil
+            isOpen = false
         }
     }
 }
@@ -102,7 +104,7 @@ private struct BrightnessPage: View {
                 .fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, MenuMetrics.inset)
-                .padding(.top, 6)
+                .padding(.top, 8)
                 .padding(.bottom, 3)
 
             if store.isLoading {
@@ -130,6 +132,7 @@ private struct BrightnessPage: View {
                 }
             }
             MenuSeparator()
+                .padding(.top, 1)
 
             Button("\(Edition.name) Settings…", action: openSettings)
                 .keyboardShortcut(",")
@@ -141,6 +144,8 @@ private struct BrightnessPage: View {
             .keyboardShortcut("q")
             .buttonStyle(MenuRowButtonStyle())
         }
+        // The last row is a point further from the edge than its highlight is from the sides.
+        .padding(.bottom, 1)
         .replacesBrightnessHUD()
         .task { await store.refreshSystemBrightness() }
     }
@@ -155,7 +160,7 @@ private struct BrightnessPage: View {
 }
 
 struct MenuSeparator: View {
-    var spacing: CGFloat = 5
+    var spacing: CGFloat = 4
 
     var body: some View {
         Divider()
