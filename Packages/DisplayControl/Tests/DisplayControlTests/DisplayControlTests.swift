@@ -1,3 +1,4 @@
+import CoreGraphics
 import Testing
 @testable import DisplayControl
 
@@ -149,4 +150,31 @@ struct BrightnessControllerTests {
         #expect(await controller.ownLevel(of: 1) == nil)
         #expect(await !controller.setBrightness(1, of: 1, using: .system))
     }
+
+    /// Without the right order, Swift stops the app here, each time that it opens.
+    @Test func findsMonitorsWithABacklight() async {
+        let controller = BrightnessController { FakeBacklight() }
+        #expect(await controller.inspect([1, 2], ignoring: [3]) == [
+            DisplayStatus(id: 1, method: .system, brightness: 0.25),
+            DisplayStatus(id: 2, method: .monitor, brightness: 0.5),
+        ])
+    }
+}
+
+/// Display 1 belongs to macOS, and every other one is a monitor at half its brightness.
+private struct FakeBacklight: Backlight {
+    private var monitors: [CGDirectDisplayID: DDCReading] = [:]
+
+    func systemLevel(of id: CGDirectDisplayID) -> Double? { id == 1 ? 0.25 : nil }
+    func setSystemLevel(_ level: Double, of id: CGDirectDisplayID) -> Bool { id == 1 }
+
+    mutating func findMonitors(
+        _ displays: [CGDirectDisplayID], ignoring ignored: [CGDirectDisplayID]
+    ) -> [CGDirectDisplayID: DDCReading] {
+        monitors = Dictionary(uniqueKeysWithValues: displays.map { ($0, DDCReading(current: 50, maximum: 100)) })
+        return monitors
+    }
+
+    func readMonitor(_ id: CGDirectDisplayID) -> DDCReading? { monitors[id] }
+    func setMonitor(_ id: CGDirectDisplayID, to value: UInt16) -> Bool { monitors[id] != nil }
 }
