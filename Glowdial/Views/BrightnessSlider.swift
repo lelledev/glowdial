@@ -7,34 +7,48 @@ struct BrightnessSlider: View {
     let title: Text
     let range: ClosedRange<Double>
     @Binding var brightness: Double
-    /// Whether a moon marks the end with extra dimming. Small sliders have no room for it.
-    var marksExtraDimming = true
+    /// Whether a symbol marks each end, as in the menus of macOS. Small sliders have no room for them.
+    var hasSymbols = false
 
     var body: some View {
         HStack(spacing: 6) {
-            if marksExtraDimming, range.lowerBound < 0 {
-                Image(systemName: "moon.fill")
-                    .font(.caption)
-                    .foregroundStyle(brightness < 0 ? AnyShapeStyle(Color.extraDimming) : AnyShapeStyle(.secondary))
-                    // The mark at 0 is under the track, so the track is a bit above the slider's center.
-                    .offset(y: -1)
-                    .help("Extra dim")
-                    .accessibilityHidden(true)
+            if hasSymbols {
+                if hasExtraDimming {
+                    symbol("moon.fill", style: brightness < 0 ? AnyShapeStyle(Color.extraDimming) : Self.symbolStyle)
+                        .help("Extra dim")
+                } else {
+                    symbol("sun.min.fill")
+                }
             }
             labeledSlider
+            if hasSymbols { symbol("sun.max.fill") }
         }
+    }
+
+    /// As dark as the speakers next to the slider in the Sound menu.
+    private static let symbolStyle = AnyShapeStyle(.primary.opacity(0.58))
+
+    private var hasExtraDimming: Bool { range.lowerBound < 0 }
+
+    private func symbol(_ name: String, style: AnyShapeStyle = symbolStyle) -> some View {
+        Image(systemName: name)
+            .foregroundStyle(style)
+            // The same width for each, so that all sliders in the menu start and end at the same place.
+            .frame(width: 14)
+            .accessibilityHidden(true)
     }
 
     private var labeledSlider: some View {
         slider
             .labelsHidden()
             .tint(brightness < 0 ? .extraDimming : nil)
-            .accessibilityLabel(title)
             .accessibilityValue(BrightnessText.words(for: brightness))
+            // The mark at 0 is under the track, which moves the track a point above the slider's center.
+            .offset(y: hasExtraDimming ? 1 : 0)
     }
 
     @ViewBuilder private var slider: some View {
-        if range.lowerBound < 0 {
+        if hasExtraDimming {
             // The track fills from 0, so extra dimming goes the other way.
             Slider(value: snapping, in: range, neutralValue: 0) {
                 title

@@ -53,8 +53,11 @@ public actor BrightnessController {
         scales: [CGDirectDisplayID: BrightnessScale] = [:]
     ) -> [DisplayStatus] {
         originalColors = originalColors.filter { displays.contains($0.key) || ignored.contains($0.key) }
-        let isExternal = { (id: CGDirectDisplayID) in self.systemBrightness(of: id) == nil }
-        readings = backlight?.findMonitors(displays.filter(isExternal), ignoring: ignored.filter(isExternal)) ?? [:]
+        // These read `backlight`, so they have to be done before `findMonitors` changes it. Swift stops the
+        // app when a value is read during its own change.
+        let external = displays.filter { systemBrightness(of: $0) == nil }
+        let ignoredExternal = ignored.filter { systemBrightness(of: $0) == nil }
+        readings = backlight?.findMonitors(external, ignoring: ignoredExternal) ?? [:]
         for (id, reading) in readings where scales[id, default: .full].brightness(of: reading) > 0 {
             // Someone raised the backlight with the monitor's own buttons, so extra dimming is over.
             setPictureLevel(1, of: id)

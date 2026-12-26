@@ -30,6 +30,16 @@
         }
       }
     },
+    "%@ Settings…" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Settings…"
+          }
+        }
+      }
+    },
     "%lld displays found" : {
       "localizations" : {
         "en" : {
@@ -190,6 +200,16 @@
         }
       }
     },
+    "Decrease" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease"
+          }
+        }
+      }
+    },
     "Decrease brightness" : {
       "localizations" : {
         "en-GB" : {
@@ -260,16 +280,6 @@
         }
       }
     },
-    "Email" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        }
-      }
-    },
     "Extended" : {
       "localizations" : {
         "en-GB" : {
@@ -315,9 +325,6 @@
           }
         }
       }
-    },
-    "GitHub" : {
-      "shouldTranslate" : false
     },
     "Glowdial Lite makes the picture darker. The backlight stays the same." : {
       "localizations" : {
@@ -371,6 +378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignored"
+          }
+        }
+      }
+    },
+    "Increase" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase"
           }
         }
       }
@@ -565,16 +582,6 @@
         }
       }
     },
-    "Report a problem or an idea" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Report a problem or an idea"
-          }
-        }
-      }
-    },
     "Set Brightness" : {
       "localizations" : {
         "en-GB" : {
@@ -641,16 +648,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Space"
-          }
-        }
-      }
-    },
-    "Support" : {
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support"
           }
         }
       }

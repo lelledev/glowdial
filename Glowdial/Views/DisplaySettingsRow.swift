@@ -1,7 +1,7 @@
 import DisplayControl
 import SwiftUI
 
-/// A connected display in the settings: its name, which the person can change, and a switch to use it.
+/// A connected display in the settings: its name, which the person can change, and whether the app uses it.
 struct DisplaySettingsRow: View {
     @Environment(DisplayStore.self) private var store
     let display: ConnectedDisplay
@@ -13,39 +13,35 @@ struct DisplaySettingsRow: View {
     @State private var clickMonitor: Any?
 
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                if isRenaming { nameField } else { nameWithButton }
-                if isDimmedInSoftware { SettingsNote("Dimmed in software") }
+        if isRenaming {
+            HStack(spacing: MenuMetrics.iconSpacing) {
+                MenuIcon(symbol: "display", isOn: isUsed.wrappedValue)
+                nameField
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Toggle(isOn: isUsed) {
+            .padding(.horizontal, MenuMetrics.inset)
+            .frame(height: MenuMetrics.rowHeight)
+        } else {
+            MenuToggle(symbol: "display", note: isDimmedInSoftware ? "Dimmed in software" : nil, isOn: isUsed) {
                 DisplayName(name: display.name, role: display.role)
+                    // Room for the pencil.
+                    .padding(.trailing, 28)
+            } accessory: {
+                renameButton
             }
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.mini)
         }
-        .frame(minHeight: SettingsMetrics.rowHeight)
     }
 
-    private var nameWithButton: some View {
-        HStack(spacing: 2) {
-            DisplayName(name: display.name, role: display.role)
-                // The switch has the same label.
-                .accessibilityHidden(true)
-            Button(action: startRenaming) {
-                Label("Rename \(display.name)", systemImage: "pencil")
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.secondary)
-                    // Larger than the symbol, so that it's easy to click.
-                    .frame(width: 20, height: 20)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .help("Rename")
+    private var renameButton: some View {
+        Button(action: startRenaming) {
+            Label("Rename \(display.name)", systemImage: "pencil")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.secondary)
+                // Larger than the symbol, so that it's easy to click.
+                .frame(width: 20, height: 20, alignment: .trailing)
+                .contentShape(.rect)
         }
+        .buttonStyle(.borderless)
+        .help("Rename")
     }
 
     private var nameField: some View {
@@ -57,8 +53,6 @@ struct DisplaySettingsRow: View {
         .accessibilityLabel("Rename \(display.name)")
         .textFieldStyle(.roundedBorder)
         .controlSize(.small)
-        // The field is a point taller than the row, which would move everything under it.
-        .frame(height: SettingsMetrics.rowHeight)
         .focused($isFieldFocused)
         .onSubmit(finishRenaming)
         .onExitCommand { isRenaming = false }
@@ -81,7 +75,7 @@ struct DisplaySettingsRow: View {
         }
     }
 
-    /// Text and switches don't take the focus from the field, so a click on them has to end the renaming.
+    /// Text and buttons don't take the focus from the field, so a click on them has to end the renaming.
     private func watchClicks() {
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             if let height = event.window?.contentView?.bounds.height {

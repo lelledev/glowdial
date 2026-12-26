@@ -2,34 +2,26 @@ import DisplayControl
 import ServiceManagement
 import SwiftUI
 
-enum SettingsMetrics {
-    /// Apple's guidelines ask for about 12 points around controls with a border.
-    static let spacing: CGFloat = 12
-    /// Every row is at least as tall as a small control, so that they're evenly spaced.
-    static let rowHeight: CGFloat = 20
-}
-
 /// The settings, as a page of the menu.
 struct SettingsPage: View {
     let goBack: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             header
-            MenuSeparator(spacing: SettingsMetrics.spacing)
+            MenuSeparator()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DisplaySettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
+                    MenuSeparator()
                     DayNightSettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
+                    MenuSeparator()
                     BrightnessKeySettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
+                    MenuSeparator()
                     ShortcutSettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
+                    MenuSeparator()
                     GeneralSettings()
-                    MenuSeparator(spacing: SettingsMetrics.spacing)
-                    SupportSettings()
+                    SettingsFooter()
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -37,29 +29,20 @@ struct SettingsPage: View {
             .frame(maxHeight: maxHeight)
             .fixedSize(horizontal: false, vertical: true)
         }
-        // With the menu's own padding, the margin is the same on all sides.
-        .padding(.vertical, 8)
     }
 
     private var header: some View {
-        Text("Settings")
-            .fontWeight(.semibold)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, minHeight: 28)
-            .overlay(alignment: .leading) {
-                Button(action: goBack) {
-                    Label("Back", systemImage: "chevron.left")
-                        .labelStyle(.iconOnly)
-                        // The button adds 6 points on each side, which makes a circle of 28 points.
-                        .frame(width: 16, height: 16)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .keyboardShortcut("[")
-                .help("Back")
-                .padding(.leading, 8)
+        Button(action: goBack) {
+            HStack(spacing: MenuMetrics.iconSpacing) {
+                MenuIcon(symbol: "chevron.left")
+                Text("Settings")
+                    .fontWeight(.semibold)
             }
+        }
+        .buttonStyle(MenuRowButtonStyle(height: MenuMetrics.rowHeight))
+        .keyboardShortcut("[")
+        .help("Back")
+        .accessibilityLabel("Back")
     }
 
     /// The menu can open on any screen, so it has to fit on the smallest one, with room for the header.
@@ -69,49 +52,23 @@ struct SettingsPage: View {
 }
 
 /// A title with the settings that belong to it.
-private struct SettingsSection<Accessory: View, Content: View>: View {
+private struct SettingsSection<Content: View>: View {
     let title: LocalizedStringKey
-    @ViewBuilder var accessory: Accessory
     @ViewBuilder let content: Content
 
+    init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsMetrics.spacing) {
-            HStack {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                accessory.controlSize(.small)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            MenuHeading(title)
             content
         }
-        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
         // Rows that come and go stop at the separators, so they never show through the next section.
-        .clipShape(Rectangle().inset(by: -SettingsMetrics.spacing))
-    }
-}
-
-private extension SettingsSection where Accessory == EmptyView {
-    init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(title: title, accessory: { EmptyView() }, content: content)
-    }
-}
-
-/// A name on the left, and a control on the right.
-private struct SettingsRow<Content: View>: View {
-    let title: LocalizedStringKey
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        HStack {
-            Text(title)
-            Spacer()
-            content.controlSize(.small)
-        }
-        .frame(minHeight: SettingsMetrics.rowHeight)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(title))
+        .clipped()
     }
 }
 
@@ -127,34 +84,43 @@ struct SettingsNote: View {
         Text(text)
             .font(.caption)
             .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A name on the left, with a note under it if there is one, and a switch at the right edge.
-private struct SettingsToggle<Label: View>: View {
-    var note: LocalizedStringKey?
-    @Binding var isOn: Bool
-    @ViewBuilder let label: Label
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: 1) {
-                label.lineLimit(1)
-                if let note { SettingsNote(note) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .toggleStyle(.switch)
-        // A mini switch is as tall as the other controls, so the rows have the same height.
-        .controlSize(.mini)
-        .frame(minHeight: SettingsMetrics.rowHeight)
+private extension View {
+    /// Lines something up with the text of the rows that have an icon.
+    func besideIcons() -> some View {
+        padding(.leading, MenuMetrics.textInset)
+            .padding(.trailing, MenuMetrics.inset)
+            .padding(.vertical, 4)
     }
 }
 
-private extension SettingsToggle where Label == Text {
-    init(title: Text, isOn: Binding<Bool>) {
-        self.init(isOn: isOn) { title }
+/// A small slider with a short name on the left, under the icons, and its level on the right.
+private struct SettingsSlider: View {
+    let name: Text
+    let title: Text
+    var range: ClosedRange<Double> = 0...1
+    @Binding var level: Double
+
+    var body: some View {
+        HStack(spacing: MenuMetrics.iconSpacing) {
+            name
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .frame(width: MenuMetrics.iconSize)
+                .accessibilityHidden(true)
+            BrightnessSlider(title: title, range: range, brightness: $level)
+                .controlSize(.small)
+            BrightnessText(brightness: level, showsOnlySymbol: true)
+                .lineLimit(1)
+                .frame(width: 38, alignment: .trailing)
+        }
+        .frame(height: 24)
+        .padding(.horizontal, MenuMetrics.inset)
     }
 }
 
@@ -164,32 +130,33 @@ private struct DisplaySettings: View {
     var body: some View {
         @Bindable var store = store
 
-        SettingsSection(title: "Displays") {
-            DetectDisplaysButton()
-        } content: {
+        SettingsSection("Displays") {
             ForEach(store.connected) { display in
                 DisplaySettingsRow(display: display)
             }
+            DetectDisplaysButton()
             if store.displays.count > 1 {
-                SettingsToggle(title: Text("Use one brightness for all displays"), isOn: $store.usesOneBrightness)
+                MenuToggle(symbol: "display.2", isOn: $store.usesOneBrightness) {
+                    Text("Use one brightness for all displays")
+                }
             }
             if store.connected.count > 1 { MatchingSettings() }
             if store.displays.contains(where: { $0.method == .monitor }) {
-                SettingsToggle(
-                    note: "Goes on below a monitor’s lowest brightness. It darkens the picture, not the backlight, so colors lose contrast.",
-                    isOn: $store.allowsExtraDimming
-                ) {
+                MenuToggle(symbol: "moon.fill", isOn: $store.allowsExtraDimming) {
                     Text("Allow extra dimming")
                 }
+                SettingsNote("Goes on below a monitor’s lowest brightness. It darkens the picture, not the backlight, so colors lose contrast.")
+                    .besideIcons()
             }
             if Edition.isLite {
                 SettingsNote("Glowdial Lite makes the picture darker. The backlight stays the same.")
+                    .besideIcons()
             } else if store.displays.contains(where: { $0.method == .software }) {
                 SettingsNote("If a monitor shows “Dimmed in software”, turn on DDC/CI in the monitor’s own menu, or connect it without a hub. Then click Detect Displays.")
+                    .besideIcons()
             }
         }
     }
-
 }
 
 /// Sets which level of each display stands for 0% and for 100%, so that they look equally bright.
@@ -199,49 +166,50 @@ private struct MatchingSettings: View {
     var body: some View {
         @Bindable var store = store
 
-        SettingsToggle(title: Text("Match how bright displays look"), isOn: $store.matchesDisplays)
+        MenuToggle(symbol: "equal", isOn: $store.matchesDisplays) {
+            Text("Match how bright displays look")
+        }
         if store.matchesDisplays, !store.displays.isEmpty {
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                GridRow {
-                    Text(verbatim: "")
-                    Text("At 0%")
-                    Text("At 100%")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(store.displays) { display in
-                    GridRow {
-                        // A long name would leave no room for the sliders.
-                        Text(display.name)
-                            .lineLimit(1)
-                            .frame(width: 72, alignment: .leading)
-                            .help(Text(verbatim: display.name))
-                        slider(for: display, at: .low, title: "At 0%")
-                        slider(for: display, at: .high, title: "At 100%")
-                    }
+                    SliderGroupName(display.name)
+                    slider(for: display, at: .low, title: "At 0%")
+                    slider(for: display, at: .high, title: "At 100%")
                 }
             }
             .onDisappear { store.stopPreview() }
             SettingsNote("All displays show 0% or 100% while you move a slider. Move it until they look equally bright.")
+                .besideIcons()
         }
     }
 
     private func slider(for display: Display, at end: BrightnessScale.End, title: LocalizedStringResource) -> some View {
-        let level = Binding {
-            store.matchedLevel(of: display, at: end)
-        } set: {
-            store.setMatchedLevel($0, of: display, at: end)
-        }
-        return HStack(spacing: 4) {
-            BrightnessSlider(
-                title: Text(verbatim: "\(display.name), \(String(localized: title))"), range: 0...1, brightness: level
-            )
-            .controlSize(.small)
-            BrightnessText(brightness: level.wrappedValue)
-                .lineLimit(1)
-                .frame(width: 38, alignment: .trailing)
-        }
+        SettingsSlider(
+            name: Text(end.brightness, format: .percent),
+            title: Text(verbatim: "\(display.name), \(String(localized: title))"),
+            level: Binding {
+                store.matchedLevel(of: display, at: end)
+            } set: {
+                store.setMatchedLevel($0, of: display, at: end)
+            }
+        )
+    }
+}
+
+/// The name of the display that the sliders under it belong to.
+private struct SliderGroupName: View {
+    let name: String
+
+    init(_ name: String) {
+        self.name = name
+    }
+
+    var body: some View {
+        Text(name)
+            .lineLimit(1)
+            .frame(height: 24)
+            .padding(.leading, MenuMetrics.textInset)
+            .padding(.trailing, MenuMetrics.inset)
     }
 }
 
@@ -253,21 +221,26 @@ private struct DetectDisplaysButton: View {
     @State private var result: String?
 
     var body: some View {
-        HStack(spacing: 8) {
-            if isSearching {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel("Looking for displays…")
-            } else if let result {
-                Label(result, systemImage: "checkmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        Button {
+            Task { await search() }
+        } label: {
+            HStack(spacing: MenuMetrics.iconSpacing) {
+                MenuIcon(symbol: "arrow.clockwise")
+                Text("Detect Displays")
+                Spacer()
+                if isSearching {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Looking for displays…")
+                } else if let result {
+                    Text(result)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Button("Detect Displays") {
-                Task { await search() }
-            }
-            .disabled(isSearching)
         }
+        .buttonStyle(MenuRowButtonStyle(height: MenuMetrics.rowHeight))
+        .disabled(isSearching)
         .animation(.default, value: isSearching)
         .animation(.default, value: result)
         // The result goes away after a while. A new search cancels this.
@@ -302,70 +275,40 @@ private struct DayNightSettings: View {
         @Bindable var dayNight = dayNight
 
         SettingsSection("Day and Night") {
-            SettingsToggle(title: Text("Follow light and dark mode"), isOn: $dayNight.isEnabled)
+            MenuToggle(symbol: "circle.lefthalf.filled", isOn: $dayNight.isEnabled) {
+                Text("Follow light and dark mode")
+            }
             if dayNight.isEnabled, !store.displays.isEmpty {
-                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-                    GridRow {
-                        Text(verbatim: "")
-                        Text(Appearance.light.title)
-                        Text(Appearance.dark.title)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                    if store.usesOneBrightness, let display = store.displays.first {
-                        levels(of: display, name: String(localized: "All displays"))
-                    } else {
-                        ForEach(store.displays) { display in
-                            levels(of: display, name: display.name)
-                        }
+                if store.usesOneBrightness, let display = store.displays.first {
+                    levels(of: display, name: String(localized: "All displays"))
+                } else {
+                    ForEach(store.displays) { display in
+                        levels(of: display, name: display.name)
                     }
                 }
                 SettingsNote("To switch by time of day, set Appearance to Auto in System Settings.")
+                    .besideIcons()
             }
         }
     }
 
-    private func levels(of display: Display, name: String) -> some View {
-        GridRow {
-            // A long name would leave no room for the sliders.
-            Text(name)
-                .lineLimit(1)
-                .frame(width: 72, alignment: .leading)
-                .help(Text(verbatim: name))
-            LevelSlider(name: name, display: display, appearance: .light)
-            LevelSlider(name: name, display: display, appearance: .dark)
-        }
-    }
-}
-
-private struct LevelSlider: View {
-    @Environment(DayNight.self) private var dayNight
-    let name: String
-    let display: Display
-    let appearance: Appearance
-
-    var body: some View {
-        HStack(spacing: 4) {
-            BrightnessSlider(
-                title: Text(verbatim: "\(name), \(String(localized: appearance.title))"),
-                range: dayNight.range(for: display),
-                brightness: level,
-                marksExtraDimming: false
-            )
-            .controlSize(.small)
-            BrightnessText(brightness: level.wrappedValue, showsOnlySymbol: true)
-                .lineLimit(1)
-                .frame(width: 38, alignment: .trailing)
-        }
+    @ViewBuilder private func levels(of display: Display, name: String) -> some View {
+        SliderGroupName(name)
+        slider(for: display, name: name, in: .light)
+        slider(for: display, name: name, in: .dark)
     }
 
-    private var level: Binding<Double> {
-        Binding {
-            dayNight.level(for: display, in: appearance)
-        } set: {
-            dayNight.setLevel($0, for: display, in: appearance)
-        }
+    private func slider(for display: Display, name: String, in appearance: Appearance) -> some View {
+        SettingsSlider(
+            name: Text(appearance.title),
+            title: Text(verbatim: "\(name), \(String(localized: appearance.title))"),
+            range: dayNight.range(for: display),
+            level: Binding {
+                dayNight.level(for: display, in: appearance)
+            } set: {
+                dayNight.setLevel($0, for: display, in: appearance)
+            }
+        )
     }
 }
 
@@ -378,19 +321,21 @@ private struct BrightnessKeySettings: View {
         @Bindable var center = center
 
         SettingsSection("Brightness Keys") {
-            // The symbols on the keys themselves. Not every keyboard has them on F1 and F2.
-            SettingsToggle(
-                title: Text("Use \(Image(systemName: "sun.min")) and \(Image(systemName: "sun.max"))"),
-                isOn: $center.usesBrightnessKeys
-            )
-            .accessibilityLabel("Use the keyboard’s brightness keys")
+            MenuToggle(symbol: "sun.max.fill", isOn: $center.usesBrightnessKeys) {
+                // The symbols on the keys themselves. Not every keyboard has them on F1 and F2.
+                Text("Use \(Image(systemName: "sun.min")) and \(Image(systemName: "sun.max"))")
+                    .accessibilityLabel("Use the keyboard’s brightness keys")
+            }
             if center.usesBrightnessKeys {
                 if !store.displays.isEmpty, store.leavesBrightnessKeysToMacOS {
-                    if Edition.isLite {
-                        SettingsNote("While a built-in or Apple display is connected, macOS handles the keys. Custom shortcuts still work.")
-                    } else {
-                        SettingsNote("If only displays that macOS controls are connected, macOS handles the keys.")
+                    Group {
+                        if Edition.isLite {
+                            SettingsNote("While a built-in or Apple display is connected, macOS handles the keys. Custom shortcuts still work.")
+                        } else {
+                            SettingsNote("If only displays that macOS controls are connected, macOS handles the keys.")
+                        }
                     }
+                    .besideIcons()
                 } else if !store.usesOneBrightness {
                     TargetPicker(title: "Keys change", target: $target)
                 }
@@ -408,10 +353,12 @@ private struct ShortcutSettings: View {
         @Bindable var center = center
 
         SettingsSection("Custom Shortcuts") {
-            SettingsToggle(title: Text("Use custom shortcuts"), isOn: $center.usesCustomShortcuts)
+            MenuToggle(symbol: "command", isOn: $center.usesCustomShortcuts) {
+                Text("Use custom shortcuts")
+            }
             if center.usesCustomShortcuts {
-                ShortcutRow(title: "Decrease brightness", action: .decrease)
-                ShortcutRow(title: "Increase brightness", action: .increase)
+                ShortcutRow(title: "Decrease", label: "Decrease brightness", action: .decrease)
+                ShortcutRow(title: "Increase", label: "Increase brightness", action: .increase)
                 if !store.usesOneBrightness {
                     TargetPicker(title: "Shortcuts change", target: $target)
                 }
@@ -423,31 +370,51 @@ private struct ShortcutSettings: View {
 private struct ShortcutRow: View {
     @Environment(ShortcutCenter.self) private var center
     let title: LocalizedStringKey
+    /// The whole name, for VoiceOver.
+    let label: LocalizedStringKey
     let action: ShortcutCenter.Action
 
     var body: some View {
-        SettingsRow(title: title) {
+        HStack {
+            Text(title)
+                .accessibilityHidden(true)
+            Spacer()
             ShortcutRecorder(action: action)
+                .controlSize(.small)
         }
+        .frame(height: 28)
+        .padding(.leading, MenuMetrics.textInset)
+        .padding(.trailing, MenuMetrics.inset)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(label))
         if center.unavailable.contains(action) {
             SettingsNote("Another app uses this shortcut. Choose a different one.")
+                .besideIcons()
         }
     }
 }
 
+/// Which displays the keys change, as a list with a checkmark.
 private struct TargetPicker: View {
     let title: LocalizedStringKey
     @Binding var target: ShortcutTarget
 
     var body: some View {
-        SettingsRow(title: title) {
-            Picker(title, selection: $target) {
-                Text("Display with the pointer").tag(ShortcutTarget.displayWithPointer)
-                Text("All displays").tag(ShortcutTarget.allDisplays)
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsNote(title)
+                .besideIcons()
+                .accessibilityHidden(true)
+            MenuChoice(title: "Display with the pointer", isSelected: target == .displayWithPointer) {
+                target = .displayWithPointer
             }
-            .labelsHidden()
-            .fixedSize()
+            MenuChoice(title: "All displays", isSelected: target == .allDisplays) {
+                target = .allDisplays
+            }
         }
+        // Room for the highlight of the last row, which is a bit taller than the row.
+        .padding(.bottom, 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(title))
     }
 }
 
@@ -456,19 +423,24 @@ private struct GeneralSettings: View {
     @State private var loginError: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsMetrics.spacing) {
-            SettingsToggle(title: Text("Open at login"), isOn: opensAtLogin)
+        VStack(alignment: .leading, spacing: 0) {
+            MenuToggle(symbol: "person.fill", isOn: opensAtLogin) {
+                Text("Open at login")
+            }
             if loginStatus == .requiresApproval {
-                SettingsNote("Turned off in System Settings")
-                Button("Open System Settings…") { SMAppService.openSystemSettingsLoginItems() }
-                    .controlSize(.small)
+                VStack(alignment: .leading, spacing: 6) {
+                    SettingsNote("Turned off in System Settings")
+                    Button("Open System Settings…") { SMAppService.openSystemSettingsLoginItems() }
+                        .controlSize(.small)
+                }
+                .besideIcons()
             } else if let loginError {
                 Text(loginError)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
+                    .besideIcons()
             }
         }
-        .padding(.horizontal, 8)
         // The person may have changed it in System Settings since the last time.
         .onAppear { loginStatus = LoginItem.status }
     }
@@ -488,36 +460,25 @@ private struct GeneralSettings: View {
     }
 }
 
-/// Where to get help, and what this version is. The links open in the browser and the mail app.
-private struct SupportSettings: View {
+/// Which version this is, with links that open in the browser.
+private struct SettingsFooter: View {
     private static let website = URL(string: "https://lelle.dev/glowdial")!
+    // Apps in the Mac App Store need this link.
     private static let privacyPolicy = URL(string: "https://lelle.dev/glowdial/privacy")!
-    private static let newIssue = URL(string: "https://github.com/lelledev/glowdial/issues/new/choose")!
-
-    /// An email that already says which version the person uses.
-    private static var email: URL {
-        var components = URLComponents()
-        components.scheme = "mailto"
-        components.path = "support@lelle.dev"
-        components.queryItems = [URLQueryItem(name: "subject", value: "\(Edition.name) \(Bundle.main.version)")]
-        return components.url!
-    }
 
     var body: some View {
-        SettingsSection("Support") {
-            SettingsRow(title: "Report a problem or an idea") {
-                Link("GitHub", destination: Self.newIssue)
-                Link("Email", destination: Self.email)
+        VStack(alignment: .leading, spacing: 1) {
+            SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
+            HStack(spacing: 12) {
+                Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
+                Link("Privacy Policy", destination: Self.privacyPolicy)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
-                HStack(spacing: 12) {
-                    Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
-                    Link("Privacy Policy", destination: Self.privacyPolicy)
-                }
-                .font(.caption)
-            }
+            .font(.caption)
         }
+        .padding(.horizontal, MenuMetrics.inset)
+        .padding(.top, 6)
+        // The same space as at the sides.
+        .padding(.bottom, MenuMetrics.inset)
     }
 }
 

@@ -9,8 +9,10 @@ struct MenuContent: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     @State private var showsSettings = false
-    /// The height of the page, or `nil` until it's known.
+    /// The height of the page. It only changes when the page does, so it stays when the menu closes.
     @State private var height: CGFloat?
+    /// The menu opens at its full height, and only moves after that.
+    @State private var isOpen = false
 
     private static let motion = Animation.smooth(duration: 0.25)
 
@@ -28,17 +30,17 @@ struct MenuContent: View {
                     .transition(pageTransition(from: .leading))
             }
         }
-        .padding(6)
-        .frame(width: 330)
+        .padding(MenuMetrics.highlightMargin)
+        .frame(width: MenuMetrics.width)
         .animation(Self.motion, value: layout)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { newHeight in
-            // The menu opens at its full height, and only moves after that.
-            withAnimation(height == nil ? nil : Self.motion) { height = newHeight }
+            withAnimation(isOpen ? Self.motion : nil) { height = newHeight }
         }
-        .modifier(AnimatedHeight(height: height))
+        .modifier(AnimatedHeight(height: isOpen ? height : nil))
         // The menu hangs from the menu bar, so only its bottom edge moves.
         .windowResizeAnchor(.topLeading)
+        .onAppear { isOpen = true }
         .onDisappear(perform: showSliders)
     }
 
@@ -62,7 +64,7 @@ struct MenuContent: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             showsSettings = false
-            height = nil
+            isOpen = false
         }
     }
 }
@@ -89,22 +91,33 @@ private struct BrightnessPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text("Brightness")
+                .fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, MenuMetrics.inset)
+                .padding(.top, 8)
+                .padding(.bottom, 3)
+
             if store.isLoading {
                 ProgressView("Looking for displays…")
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
-                    .padding(8)
+                    .padding(.horizontal, MenuMetrics.inset)
+                    .padding(.vertical, 8)
             } else if store.displays.isEmpty {
                 Text("No displays to change. You can turn them on in Settings.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(8)
+                    .padding(.horizontal, MenuMetrics.inset)
+                    .padding(.vertical, 8)
             } else if store.usesOneBrightness, store.displays.count > 1 {
                 BrightnessControl(
                     name: String(localized: "All displays"),
+                    symbol: "display.2",
                     range: store.sharedRange,
                     brightness: sharedBrightness
                 )
+                .modifier(MenuHighlight())
             } else {
                 ForEach(store.displays) { display in
                     DisplayRow(display: display)
@@ -112,15 +125,15 @@ private struct BrightnessPage: View {
             }
             MenuSeparator()
 
-            Button("Settings", action: openSettings)
+            Button("\(Edition.name) Settings…", action: openSettings)
                 .keyboardShortcut(",")
-                .buttonStyle(MenuRowButtonStyle(accessory: Text(Image(systemName: "chevron.right"))))
+                .buttonStyle(MenuRowButtonStyle())
 
             Button("Quit \(Edition.name)") {
                 NSApp.terminate(nil)
             }
             .keyboardShortcut("q")
-            .buttonStyle(MenuRowButtonStyle(accessory: Text(verbatim: "⌘Q")))
+            .buttonStyle(MenuRowButtonStyle())
         }
         .replacesBrightnessHUD()
         .task { await store.refreshSystemBrightness() }
@@ -135,33 +148,28 @@ private struct BrightnessPage: View {
     }
 }
 
-struct MenuSeparator: View {
-    var spacing: CGFloat = 6
-
-    var body: some View {
-        Divider()
-            .padding(.horizontal, 8)
-            .padding(.vertical, spacing)
-    }
-}
-
 private struct DisplayRow: View {
     @Environment(DisplayStore.self) private var store
     let display: Display
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            BrightnessControl(name: display.name, role: display.role, range: store.range(of: display), brightness: brightness)
+            BrightnessControl(
+                name: display.name, role: display.role, symbol: "display",
+                range: store.range(of: display), brightness: brightness
+            )
 
             if display.method == .software, !Edition.isLite {
                 Text("Dimmed in software. This monitor doesn’t accept brightness commands.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, MenuMetrics.inset)
                     .padding(.bottom, 6)
             }
         }
+        // Everything about a display lights up together, also its slider.
+        .modifier(MenuHighlight())
     }
 
     private var brightness: Binding<Double> {
@@ -173,25 +181,31 @@ private struct DisplayRow: View {
     }
 }
 
-/// A name, a percentage and a slider.
+/// A display with its percentage, and a slider under it.
 private struct BrightnessControl: View {
     let name: String
     var role: DisplayRole?
+    let symbol: String
     let range: ClosedRange<Double>
     @Binding var brightness: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MenuMetrics.iconSpacing) {
+                MenuIcon(symbol: symbol)
                 DisplayName(name: name, role: role)
                 Spacer()
                 BrightnessText(brightness: brightness)
             }
+            .padding(.horizontal, MenuMetrics.inset)
+            .frame(height: MenuMetrics.rowHeight)
 
-            BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness)
+            BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
+                // The mark for extra dimming makes a slider taller, but the rows stay where they are.
+                .frame(height: 20)
+                .padding(.horizontal, MenuMetrics.inset)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.bottom, 3)
     }
 }
 
@@ -212,7 +226,7 @@ struct DisplayName: View {
             }
         }
         .lineLimit(1)
-        // A switch takes its label from one element, so VoiceOver would leave out the role.
+        // A toggle takes its label from one element, so VoiceOver would leave out the role.
         .accessibilityElement(children: .combine)
     }
 
@@ -227,37 +241,5 @@ struct DisplayName: View {
                 Text("Mirror")
             }
         }
-    }
-}
-
-/// Makes a button look like an item in a Mac menu.
-private struct MenuRowButtonStyle: ButtonStyle {
-    let accessory: Text
-
-    func makeBody(configuration: Configuration) -> some View {
-        MenuRow(accessory: accessory, isPressed: configuration.isPressed) { configuration.label }
-    }
-}
-
-private struct MenuRow<Label: View>: View {
-    let accessory: Text
-    let isPressed: Bool
-    @ViewBuilder let label: Label
-
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack {
-            label
-            Spacer()
-            accessory
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: 6))
-        .contentShape(.rect(cornerRadius: 6))
-        .onHover { isHovered = $0 }
     }
 }

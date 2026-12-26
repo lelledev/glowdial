@@ -13,7 +13,7 @@ struct ShortcutRecorder: View {
             Button {
                 monitor == nil ? startRecording() : stopRecording()
             } label: {
-                Text(title).frame(minWidth: 110)
+                Text(title).frame(minWidth: 100)
             }
             .accessibilityHint("Records a new shortcut. Press Escape to cancel.")
 

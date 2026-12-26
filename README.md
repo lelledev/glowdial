@@ -17,6 +17,42 @@ Change the brightness of every display from the Mac menu bar.
 
 Use only one of them at a time, because both change the same displays.
 
+## Screenshots
+
+### Glowdial
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/menu-dark.webp">
+  <img src=".github/images/menu-light.webp" width="480" alt="The Glowdial menu, open under the menu bar, with a slider for each of two displays">
+</picture>
+
+<details>
+<summary>Settings</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/settings-dark.webp">
+  <img src=".github/images/settings-light.webp" width="356" alt="The settings of Glowdial, a page in the same menu">
+</picture>
+
+</details>
+
+### Glowdial Lite
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/menu-lite-dark.webp">
+  <img src=".github/images/menu-lite-light.webp" width="480" alt="The Glowdial Lite menu, open under the menu bar, with a slider for each of two displays">
+</picture>
+
+<details>
+<summary>Settings</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/settings-lite-dark.webp">
+  <img src=".github/images/settings-lite-light.webp" width="356" alt="The settings of Glowdial Lite, which leave out extra dimming">
+</picture>
+
+</details>
+
 ## Features
 
 | Feature | What it does |
@@ -60,7 +96,7 @@ There is no download yet, so [build the app](#build) first.
 | --- | --- |
 | **Change brightness by day and night** | Turn on **Follow light and dark mode** and set two levels for each display. To switch by time of day, set Appearance to Auto in System Settings. |
 | **Rename a display** | Click the pencil next to it. Leave the name empty to get the model name back. |
-| **Make displays look equally bright** | Turn on **Match how bright displays look**. Under **At 100%**, lower the brighter display until both look the same. Under **At 0%**, raise the darker one. |
+| **Make displays look equally bright** | Turn on **Match how bright displays look**. With the **100%** slider, lower the brighter display until both look the same. With the **0%** slider, raise the darker one. |
 | **Go darker than 0%** | Turn on **Allow extra dimming** and move the slider below 0%, to the moon. |
 
 Good to know:
@@ -92,7 +128,7 @@ This is everything Glowdial uses, and why. Glowdial Lite doesn't use the ones ma
 
 In Glowdial, the App Sandbox has two exceptions, for the control channel (`DCPAVServiceProxyUserClient`) and the brightness service (`com.apple.backlightd`). Glowdial Lite has none.
 
-The links in the settings open in your browser or your mail app. The email link fills in the name and number of your version, and you decide whether to send it.
+The links in the settings open in your browser.
 
 Glowdial saves these things, only on your Mac:
 
