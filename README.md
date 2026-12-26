@@ -60,7 +60,7 @@ There is no download yet, so [build the app](#build) first.
 | --- | --- |
 | **Change brightness by day and night** | Turn on **Follow light and dark mode** and set two levels for each display. To switch by time of day, set Appearance to Auto in System Settings. |
 | **Rename a display** | Click the pencil next to it. Leave the name empty to get the model name back. |
-| **Make displays look equally bright** | Turn on **Match how bright displays look**. Under **At 100%**, lower the brighter display until both look the same. Under **At 0%**, raise the darker one. |
+| **Make displays look equally bright** | Turn on **Match how bright displays look**. With the **100%** slider, lower the brighter display until both look the same. With the **0%** slider, raise the darker one. |
 | **Go darker than 0%** | Turn on **Allow extra dimming** and move the slider below 0%, to the moon. |
 
 Good to know:

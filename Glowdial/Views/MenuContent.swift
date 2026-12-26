@@ -1,15 +1,6 @@
 import DisplayControl
 import SwiftUI
 
-/// The sizes of the Sound menu in the macOS menu bar, which this menu follows.
-enum MenuMetrics {
-    static let width: CGFloat = 308
-    /// The space around the highlight of a row, and the space inside it. Together they're the margin of the text.
-    static let highlightMargin: CGFloat = 5
-    static let inset: CGFloat = 9
-    static let highlightRadius: CGFloat = 10
-}
-
 /// The panel that opens from the menu bar. It shows the sliders, or the settings in their place.
 struct MenuContent: View {
     @Environment(DisplayStore.self) private var store
@@ -132,7 +123,6 @@ private struct BrightnessPage: View {
                 }
             }
             MenuSeparator()
-                .padding(.top, 1)
 
             Button("\(Edition.name) Settings…", action: openSettings)
                 .keyboardShortcut(",")
@@ -144,8 +134,6 @@ private struct BrightnessPage: View {
             .keyboardShortcut("q")
             .buttonStyle(MenuRowButtonStyle())
         }
-        // The last row is a point further from the edge than its highlight is from the sides.
-        .padding(.bottom, 1)
         .replacesBrightnessHUD()
         .task { await store.refreshSystemBrightness() }
     }
@@ -156,16 +144,6 @@ private struct BrightnessPage: View {
         } set: {
             store.setSharedBrightness($0)
         }
-    }
-}
-
-struct MenuSeparator: View {
-    var spacing: CGFloat = 4
-
-    var body: some View {
-        Divider()
-            .padding(.horizontal, MenuMetrics.inset)
-            .padding(.vertical, spacing)
     }
 }
 
@@ -210,14 +188,14 @@ private struct BrightnessControl: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: MenuMetrics.iconSpacing) {
                 MenuIcon(symbol: symbol)
                 DisplayName(name: name, role: role)
                 Spacer()
                 BrightnessText(brightness: brightness)
             }
             .padding(.horizontal, MenuMetrics.inset)
-            .frame(height: 32)
+            .frame(height: MenuMetrics.rowHeight)
             .modifier(MenuHighlight())
 
             BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
@@ -226,20 +204,6 @@ private struct BrightnessControl: View {
                 .padding(.horizontal, MenuMetrics.inset)
         }
         .padding(.bottom, 3)
-    }
-}
-
-/// A symbol in a circle, as macOS shows the devices in its own menus.
-private struct MenuIcon: View {
-    let symbol: String
-
-    var body: some View {
-        Image(systemName: symbol)
-            .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(.secondary)
-            .frame(width: 26, height: 26)
-            .background(.primary.opacity(0.08), in: .circle)
-            .accessibilityHidden(true)
     }
 }
 
@@ -260,7 +224,7 @@ struct DisplayName: View {
             }
         }
         .lineLimit(1)
-        // A switch takes its label from one element, so VoiceOver would leave out the role.
+        // A toggle takes its label from one element, so VoiceOver would leave out the role.
         .accessibilityElement(children: .combine)
     }
 
@@ -275,62 +239,5 @@ struct DisplayName: View {
                 Text("Mirror")
             }
         }
-    }
-}
-
-/// Makes a button look like an item in a Mac menu.
-private struct MenuRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, MenuMetrics.inset)
-            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
-            .modifier(MenuHighlight(isPressed: configuration.isPressed))
-    }
-}
-
-/// Lights up a row while the pointer is over it, as in the Sound menu.
-private struct MenuHighlight: ViewModifier {
-    var isPressed = false
-
-    @State private var isHovered = false
-
-    func body(content: Content) -> some View {
-        content
-            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: shape)
-            .contentShape(shape)
-            .background(PointerArea { isHovered = $0 })
-            // The menu can close with the pointer still over the row.
-            .onDisappear { isHovered = false }
-    }
-
-    private var shape: some Shape { .rect(cornerRadius: MenuMetrics.highlightRadius) }
-}
-
-/// Tells when the pointer enters and leaves. In the window of a menu bar item, `onHover` usually
-/// says nothing (macOS 27.3), although macOS reports the pointer to that window.
-private struct PointerArea: NSViewRepresentable {
-    let onChange: (Bool) -> Void
-
-    func makeNSView(context: Context) -> PointerView { PointerView() }
-
-    func updateNSView(_ view: PointerView, context: Context) {
-        view.onChange = onChange
-    }
-
-    final class PointerView: NSView {
-        var onChange: ((Bool) -> Void)?
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            addTrackingArea(NSTrackingArea(
-                rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
-            ))
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError() }
-
-        override func mouseEntered(with event: NSEvent) { onChange?(true) }
-        override func mouseExited(with event: NSEvent) { onChange?(false) }
     }
 }
