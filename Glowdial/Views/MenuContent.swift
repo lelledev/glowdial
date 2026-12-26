@@ -306,8 +306,8 @@ private struct MenuHighlight: ViewModifier {
     private var shape: some Shape { .rect(cornerRadius: MenuMetrics.highlightRadius) }
 }
 
-/// Tells when the pointer enters and leaves. `onHover` does that only in the key window, and the
-/// window of a menu bar item isn't always that.
+/// Tells when the pointer enters and leaves. In the window of a menu bar item, `onHover` usually
+/// says nothing (macOS 27.3), although macOS reports the pointer to that window.
 private struct PointerArea: NSViewRepresentable {
     let onChange: (Bool) -> Void
 
