@@ -3,6 +3,7 @@
 The README is the public description of the app, so it must match the code on `main`. Update it in the same pull request as the code:
 
 - **Features:** when a change adds, removes or alters something that people can see or do. Say so when Glowdial Lite differs.
+- **Screenshots:** when the menu or the settings look different. They're in `.github/images`: both apps, light and dark, at 2x, with made-up display names.
 - **Privacy:** when a change touches an entitlement, or what the app reads, saves or sends. List each item with the reason it's needed. Glowdial asks for no permissions and never connects to the internet.
 - **Minimum requirements:** when the deployment target or the supported hardware changes.
 - **Issues and ideas:** when the issue forms in `.github/ISSUE_TEMPLATE` change. Update the forms when the text in Settings that they quote changes.
