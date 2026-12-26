@@ -30,6 +30,16 @@
         }
       }
     },
+    "%@ Settings…" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Settings…"
+          }
+        }
+      }
+    },
     "%lld displays found" : {
       "localizations" : {
         "en" : {

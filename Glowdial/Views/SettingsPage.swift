@@ -38,7 +38,7 @@ struct SettingsPage: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         // With the menu's own padding, the margin is the same on all sides.
-        .padding(.vertical, 8)
+        .padding(.vertical, MenuMetrics.inset)
     }
 
     private var header: some View {
@@ -58,7 +58,7 @@ struct SettingsPage: View {
                 .controlSize(.large)
                 .keyboardShortcut("[")
                 .help("Back")
-                .padding(.leading, 8)
+                .padding(.leading, MenuMetrics.inset)
             }
     }
 
@@ -78,7 +78,7 @@ private struct SettingsSection<Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: SettingsMetrics.spacing) {
             HStack {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -86,7 +86,7 @@ private struct SettingsSection<Accessory: View, Content: View>: View {
             }
             content
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, MenuMetrics.inset)
         // Rows that come and go stop at the separators, so they never show through the next section.
         .clipShape(Rectangle().inset(by: -SettingsMetrics.spacing))
     }
@@ -350,8 +350,7 @@ private struct LevelSlider: View {
             BrightnessSlider(
                 title: Text(verbatim: "\(name), \(String(localized: appearance.title))"),
                 range: dayNight.range(for: display),
-                brightness: level,
-                marksExtraDimming: false
+                brightness: level
             )
             .controlSize(.small)
             BrightnessText(brightness: level.wrappedValue, showsOnlySymbol: true)
@@ -468,7 +467,7 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, MenuMetrics.inset)
         // The person may have changed it in System Settings since the last time.
         .onAppear { loginStatus = LoginItem.status }
     }

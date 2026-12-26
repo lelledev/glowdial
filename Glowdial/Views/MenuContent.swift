@@ -1,6 +1,13 @@
 import DisplayControl
 import SwiftUI
 
+/// The sizes of the Sound menu in the macOS menu bar, which this menu follows.
+enum MenuMetrics {
+    /// The space around the highlight of a row, and the space inside it. Together they're the margin of the text.
+    static let highlightMargin: CGFloat = 5
+    static let inset: CGFloat = 5
+}
+
 /// The panel that opens from the menu bar. It shows the sliders, or the settings in their place.
 struct MenuContent: View {
     @Environment(DisplayStore.self) private var store
@@ -28,8 +35,8 @@ struct MenuContent: View {
                     .transition(pageTransition(from: .leading))
             }
         }
-        .padding(6)
-        .frame(width: 330)
+        .padding(MenuMetrics.highlightMargin)
+        .frame(width: 320)
         .animation(Self.motion, value: layout)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { newHeight in
@@ -89,19 +96,28 @@ private struct BrightnessPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text("Brightness")
+                .fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, MenuMetrics.inset)
+                .padding(.vertical, 4)
+
             if store.isLoading {
                 ProgressView("Looking for displays…")
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
-                    .padding(8)
+                    .padding(.horizontal, MenuMetrics.inset)
+                    .padding(.vertical, 8)
             } else if store.displays.isEmpty {
                 Text("No displays to change. You can turn them on in Settings.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(8)
+                    .padding(.horizontal, MenuMetrics.inset)
+                    .padding(.vertical, 8)
             } else if store.usesOneBrightness, store.displays.count > 1 {
                 BrightnessControl(
                     name: String(localized: "All displays"),
+                    symbol: "display.2",
                     range: store.sharedRange,
                     brightness: sharedBrightness
                 )
@@ -112,15 +128,15 @@ private struct BrightnessPage: View {
             }
             MenuSeparator()
 
-            Button("Settings", action: openSettings)
+            Button("\(Edition.name) Settings…", action: openSettings)
                 .keyboardShortcut(",")
-                .buttonStyle(MenuRowButtonStyle(accessory: Text(Image(systemName: "chevron.right"))))
+                .buttonStyle(MenuRowButtonStyle())
 
             Button("Quit \(Edition.name)") {
                 NSApp.terminate(nil)
             }
             .keyboardShortcut("q")
-            .buttonStyle(MenuRowButtonStyle(accessory: Text(verbatim: "⌘Q")))
+            .buttonStyle(MenuRowButtonStyle())
         }
         .replacesBrightnessHUD()
         .task { await store.refreshSystemBrightness() }
@@ -140,7 +156,7 @@ struct MenuSeparator: View {
 
     var body: some View {
         Divider()
-            .padding(.horizontal, 8)
+            .padding(.horizontal, MenuMetrics.inset)
             .padding(.vertical, spacing)
     }
 }
@@ -151,14 +167,17 @@ private struct DisplayRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            BrightnessControl(name: display.name, role: display.role, range: store.range(of: display), brightness: brightness)
+            BrightnessControl(
+                name: display.name, role: display.role, symbol: "display",
+                range: store.range(of: display), brightness: brightness
+            )
 
             if display.method == .software, !Edition.isLite {
                 Text("Dimmed in software. This monitor doesn’t accept brightness commands.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, MenuMetrics.inset)
                     .padding(.bottom, 6)
             }
         }
@@ -173,25 +192,41 @@ private struct DisplayRow: View {
     }
 }
 
-/// A name, a percentage and a slider.
+/// A display with its percentage, and a slider under it.
 private struct BrightnessControl: View {
     let name: String
     var role: DisplayRole?
+    let symbol: String
     let range: ClosedRange<Double>
     @Binding var brightness: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(spacing: 8) {
+                MenuIcon(symbol: symbol)
                 DisplayName(name: name, role: role)
                 Spacer()
                 BrightnessText(brightness: brightness)
             }
 
-            BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness)
+            BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, MenuMetrics.inset)
+        .padding(.vertical, 5)
+    }
+}
+
+/// A symbol in a circle, as macOS shows the devices in its own menus.
+private struct MenuIcon: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(.secondary)
+            .frame(width: 26, height: 26)
+            .background(.primary.opacity(0.08), in: .circle)
+            .accessibilityHidden(true)
     }
 }
 
@@ -232,32 +267,23 @@ struct DisplayName: View {
 
 /// Makes a button look like an item in a Mac menu.
 private struct MenuRowButtonStyle: ButtonStyle {
-    let accessory: Text
-
     func makeBody(configuration: Configuration) -> some View {
-        MenuRow(accessory: accessory, isPressed: configuration.isPressed) { configuration.label }
+        MenuRow(isPressed: configuration.isPressed) { configuration.label }
     }
 }
 
 private struct MenuRow<Label: View>: View {
-    let accessory: Text
     let isPressed: Bool
     @ViewBuilder let label: Label
 
     @State private var isHovered = false
 
     var body: some View {
-        HStack {
-            label
-            Spacer()
-            accessory
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: 6))
-        .contentShape(.rect(cornerRadius: 6))
-        .onHover { isHovered = $0 }
+        label
+            .padding(.horizontal, MenuMetrics.inset)
+            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: 6))
+            .contentShape(.rect(cornerRadius: 6))
+            .onHover { isHovered = $0 }
     }
 }
