@@ -1,0 +1,40 @@
+name: Idea
+description: Suggest a feature or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Glowdial asks for no permissions and never connects to the internet. Ideas that keep it that way fit best.
+
+        Issues are public, so leave out anything private.
+  - type: checkboxes
+    id: search
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [existing issues](https://github.com/lelledev/glowdial/issues?q=is%3Aissue) and didn't find this idea.
+          required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which version do you use?
+      description: The settings show the name, next to the version number.
+      options:
+        - Glowdial, from GitHub
+        - Glowdial Lite, from the Mac App Store
+        - I don't use Glowdial yet
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve for you?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Glowdial to do?
+    validations:
+      required: true

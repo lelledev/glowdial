@@ -1,0 +1,27 @@
+# Working on Glowdial
+
+The README is the public description of the app, so it must match the code on `main`. Update it in the same pull request as the code:
+
+- **Features:** when a change adds, removes or alters something that people can see or do. Say so when Glowdial Lite differs.
+- **Privacy:** when a change touches an entitlement, or what the app reads, saves or sends. List each item with the reason it's needed. Glowdial asks for no permissions and never connects to the internet.
+- **Minimum requirements:** when the deployment target or the supported hardware changes.
+- **Issues and ideas:** when the issue forms in `.github/ISSUE_TEMPLATE` change. Update the forms when the text in Settings that they quote changes.
+- **Credits:** when a change adds or removes open source software, with its license.
+- **Known issues:** when a change fixes one, or when a new one is found.
+
+List only what is in the code, not what is planned. Keep the README short and easy to read: prefer a table row or a list item to a paragraph.
+
+## Two versions
+
+The project has two apps, built from the same `Glowdial` folder: Glowdial, and Glowdial Lite for the Mac App Store. The README says why.
+
+- Glowdial Lite can use only public APIs. Anything that Apple doesn't document belongs in the package's `HardwareControl`, which only Glowdial links.
+- The `LITE` flag belongs only in `Glowdial/Model/Edition.swift`. Other code asks `Edition`.
+- Each app has its own entitlements file. Glowdial Lite has no sandbox exceptions.
+- Build both after each change. The workflow also checks that Glowdial Lite has no undocumented functions.
+
+## Languages
+
+The text is in two String Catalogs: `Glowdial/Localizable.xcstrings`, and `Glowdial/AppShortcuts.xcstrings` for the phrases that people say to Siri. The source language is American English.
+
+To add a language, open the project's Info tab in Xcode, click + under Localizations, and choose it. Then translate both catalogs. In phrases, keep `${applicationName}` as it is.

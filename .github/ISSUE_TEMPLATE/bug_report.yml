@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in Glowdial doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public, so leave out anything private, such as a monitor's serial number.
+  - type: checkboxes
+    id: search
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [existing issues](https://github.com/lelledev/glowdial/issues?q=is%3Aissue) and didn't find this bug.
+          required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which version do you use?
+      description: The settings show the name, next to the version number.
+      options:
+        - Glowdial, from GitHub
+        - Glowdial Lite, from the Mac App Store
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what happened instead. You can add screenshots.
+    validations:
+      required: true
+  - type: input
+    id: glowdial-version
+    attributes:
+      label: Version number
+      description: You can find it at the bottom of the settings.
+      placeholder: "0.1"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: You can find it in the Apple menu, under About This Mac.
+      placeholder: "27.3"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac
+      placeholder: Mac Studio, M4 Max
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Display
+      description: The brand and model, or "built-in".
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is the display connected?
+      options:
+        - Built-in
+        - USB-C or Thunderbolt
+        - HDMI
+        - DisplayPort
+        - Through a hub, dock or adapter
+        - Wirelessly
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: software-dimming
+    attributes:
+      label: Do Glowdial's settings show "Dimmed in software" for this display?
+      options:
+        - "Yes"
+        - "No"
+        - I don't know
+        - I use Glowdial Lite, which doesn't show this
+    validations:
+      required: true

@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Glowdial has no third-party packages, so only the workflows need updates.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

@@ -1,0 +1,62 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show versions
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Build Glowdial
+        run: >
+          xcodebuild build
+          -project Glowdial.xcodeproj
+          -scheme Glowdial
+          -configuration Release
+          -destination generic/platform=macOS
+          -derivedDataPath build/DerivedData
+
+      - name: Build Glowdial Lite
+        run: >
+          xcodebuild build
+          -project Glowdial.xcodeproj
+          -scheme "Glowdial Lite"
+          -configuration Release
+          -destination generic/platform=macOS
+          -derivedDataPath build/DerivedData
+
+      # The Mac App Store allows only public APIs. The same search has to find them in Glowdial,
+      # or else it would prove nothing about Glowdial Lite.
+      - name: Check that Glowdial Lite has no undocumented functions
+        run: |
+          names='IOAVService|DisplayServices|CoreDisplay_|PrivateFrameworks'
+          products=build/DerivedData/Build/Products/Release
+          grep -aqE "$names" "$products/Glowdial.app/Contents/MacOS/Glowdial"
+          if grep -aoE "$names" "$products/Glowdial Lite.app/Contents/MacOS/Glowdial Lite"; then exit 1; fi
+          codesign -d --entitlements - --xml "$products/Glowdial Lite.app" | tee entitlements.xml
+          if grep -q temporary-exception entitlements.xml; then exit 1; fi
+
+      - name: Test the package
+        run: swift test --package-path Packages/DisplayControl
