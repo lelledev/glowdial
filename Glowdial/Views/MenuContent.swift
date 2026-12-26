@@ -216,13 +216,15 @@ private struct BrightnessControl: View {
                 Spacer()
                 BrightnessText(brightness: brightness)
             }
+            .padding(.horizontal, MenuMetrics.inset)
             .frame(height: 32)
+            .modifier(MenuHighlight())
 
             BrightnessSlider(title: Text("\(name) Brightness"), range: range, brightness: $brightness, hasSymbols: true)
                 // The mark for extra dimming makes a slider taller, but the rows stay where they are.
                 .frame(height: 20)
+                .padding(.horizontal, MenuMetrics.inset)
         }
-        .padding(.horizontal, MenuMetrics.inset)
         .padding(.bottom, 3)
     }
 }
@@ -279,22 +281,56 @@ struct DisplayName: View {
 /// Makes a button look like an item in a Mac menu.
 private struct MenuRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        MenuRow(isPressed: configuration.isPressed) { configuration.label }
+        configuration.label
+            .padding(.horizontal, MenuMetrics.inset)
+            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            .modifier(MenuHighlight(isPressed: configuration.isPressed))
     }
 }
 
-private struct MenuRow<Label: View>: View {
-    let isPressed: Bool
-    @ViewBuilder let label: Label
+/// Lights up a row while the pointer is over it, as in the Sound menu.
+private struct MenuHighlight: ViewModifier {
+    var isPressed = false
 
     @State private var isHovered = false
 
-    var body: some View {
-        label
-            .padding(.horizontal, MenuMetrics.inset)
-            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
-            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: .rect(cornerRadius: MenuMetrics.highlightRadius))
-            .contentShape(.rect(cornerRadius: MenuMetrics.highlightRadius))
-            .onHover { isHovered = $0 }
+    func body(content: Content) -> some View {
+        content
+            .background(.primary.opacity(isPressed ? 0.16 : isHovered ? 0.08 : 0), in: shape)
+            .contentShape(shape)
+            .background(PointerArea { isHovered = $0 })
+            // The menu can close with the pointer still over the row.
+            .onDisappear { isHovered = false }
+    }
+
+    private var shape: some Shape { .rect(cornerRadius: MenuMetrics.highlightRadius) }
+}
+
+/// Tells when the pointer enters and leaves. `onHover` does that only in the key window, and the
+/// window of a menu bar item isn't always that.
+private struct PointerArea: NSViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeNSView(context: Context) -> PointerView { PointerView() }
+
+    func updateNSView(_ view: PointerView, context: Context) {
+        view.onChange = onChange
+    }
+
+    final class PointerView: NSView {
+        var onChange: ((Bool) -> Void)?
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            addTrackingArea(NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
+            ))
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func mouseEntered(with event: NSEvent) { onChange?(true) }
+        override func mouseExited(with event: NSEvent) { onChange?(false) }
     }
 }
