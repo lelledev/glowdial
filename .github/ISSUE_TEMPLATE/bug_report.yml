@@ -34,7 +34,7 @@ body:
     attributes:
       label: Version number
       description: You can find it at the bottom of the settings.
-      placeholder: "0.1"
+      placeholder: "1.0"
     validations:
       required: true
   - type: input
