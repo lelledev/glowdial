@@ -152,7 +152,7 @@ When you quit, your displays get their earlier brightness back, and Glowdial del
 
 Issues are public, so leave out anything private, such as a serial number.
 
-No GitHub account? Write to [support@lelle.dev](mailto:support@lelle.dev), and say whether you use Glowdial or Glowdial Lite.
+No GitHub account? [Contact support](https://lelle.dev/glowdial#support), and say whether you use Glowdial or Glowdial Lite.
 
 **No pull requests, please.** Glowdial doesn't accept them from outside the project. Open an issue instead, even if you already know the fix.
 
