@@ -7,7 +7,7 @@
 	<string>https://github.com/lelledev/glowdial/releases/latest/download/appcast.xml</string>
 	<!-- Glowdial installs only updates that were signed with the private half of this key. -->
 	<key>SUPublicEDKey</key>
-	<string>SPARKLE_PUBLIC_KEY</string>
+	<string>bfPQiOzkNc5ExRNY5kHoC6CMQiYmZuR93GbkQ+mIRGQ=</string>
 	<!-- Every update waits for a click. -->
 	<key>SUAllowsAutomaticUpdates</key>
 	<false/>
