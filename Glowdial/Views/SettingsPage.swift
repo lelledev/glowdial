@@ -440,6 +440,7 @@ private struct GeneralSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .besideIcons()
             }
+            if let updater = Edition.updater { UpdateSettings(updater: updater) }
         }
         // The person may have changed it in System Settings since the last time.
         .onAppear { loginStatus = LoginItem.status }
@@ -460,6 +461,33 @@ private struct GeneralSettings: View {
     }
 }
 
+private struct UpdateSettings: View {
+    let updater: any Updater
+
+    var body: some View {
+        MenuToggle(symbol: "calendar", isOn: checksAutomatically) {
+            Text("Check for updates every day")
+        }
+        Button {
+            updater.check()
+        } label: {
+            HStack(spacing: MenuMetrics.iconSpacing) {
+                MenuIcon(symbol: "arrow.down")
+                Text("Check for Updates…")
+            }
+        }
+        .buttonStyle(MenuRowButtonStyle(height: MenuMetrics.rowHeight))
+    }
+
+    private var checksAutomatically: Binding<Bool> {
+        Binding {
+            updater.checksAutomatically
+        } set: {
+            updater.checksAutomatically = $0
+        }
+    }
+}
+
 /// Which version this is, with links that open in the browser.
 private struct SettingsFooter: View {
     private static let website = URL(string: "https://lelle.dev/glowdial")!
@@ -468,7 +496,11 @@ private struct SettingsFooter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
+            if Edition.updater == nil {
+                SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
+            } else {
+                SettingsNote("\(Edition.name) \(Bundle.main.version). Goes online only for updates, collects no data.")
+            }
             HStack(spacing: 12) {
                 Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
                 Link("Privacy Policy", destination: Self.privacyPolicy)

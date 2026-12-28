@@ -48,13 +48,16 @@ jobs:
           -derivedDataPath build/DerivedData
 
       # The Mac App Store allows only public APIs. The same search has to find them in Glowdial,
-      # or else it would prove nothing about Glowdial Lite.
-      - name: Check that Glowdial Lite has no undocumented functions
+      # or else it would prove nothing about Glowdial Lite. Sparkle is only for Glowdial too.
+      - name: Check that Glowdial Lite has no undocumented functions and no Sparkle
         run: |
           names='IOAVService|DisplayServices|CoreDisplay_|PrivateFrameworks'
           products=build/DerivedData/Build/Products/Release
           grep -aqE "$names" "$products/Glowdial.app/Contents/MacOS/Glowdial"
           if grep -aoE "$names" "$products/Glowdial Lite.app/Contents/MacOS/Glowdial Lite"; then exit 1; fi
+          test -d "$products/Glowdial.app/Contents/Frameworks/Sparkle.framework"
+          if [ -e "$products/Glowdial Lite.app/Contents/Frameworks/Sparkle.framework" ]; then exit 1; fi
+          if otool -L "$products/Glowdial Lite.app/Contents/MacOS/Glowdial Lite" | grep Sparkle; then exit 1; fi
           codesign -d --entitlements - --xml "$products/Glowdial Lite.app" | tee entitlements.xml
           if grep -q temporary-exception entitlements.xml; then exit 1; fi
 

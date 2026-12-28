@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The list of updates. The Release workflow publishes it with each release. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/lelledev/glowdial/releases/latest/download/appcast.xml</string>
+	<!-- Glowdial installs only updates that were signed with the private half of this key. -->
+	<key>SUPublicEDKey</key>
+	<string>SPARKLE_PUBLIC_KEY</string>
+	<!-- Every update waits for a click. -->
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<!-- The sandbox lets Glowdial neither install an update nor go online, so two services of Sparkle do that. -->
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUEnableDownloaderService</key>
+	<true/>
+</dict>
+</plist>

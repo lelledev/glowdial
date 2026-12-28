@@ -10,6 +10,7 @@
 		CA0000000000000000000001 /* DisplayControl in Frameworks */ = {isa = PBXBuildFile; productRef = CA0000000000000000000002 /* DisplayControl */; };
 		CA0000000000000000000020 /* HardwareControl in Frameworks */ = {isa = PBXBuildFile; productRef = CA0000000000000000000021 /* HardwareControl */; };
 		CA0000000000000000000022 /* DisplayControl in Frameworks */ = {isa = PBXBuildFile; productRef = CA0000000000000000000023 /* DisplayControl */; };
+		CA000000000000000000002D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = CA000000000000000000002E /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +22,7 @@
 		CA0000000000000000000004 /* Exceptions for "Glowdial" folder in "Glowdial" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Glowdial-Info.plist",
 				Glowdial.entitlements,
 				GlowdialLite.entitlements,
 			);
@@ -29,8 +31,11 @@
 		CA0000000000000000000025 /* Exceptions for "Glowdial" folder in "Glowdial Lite" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Glowdial-Info.plist",
 				Glowdial.entitlements,
 				GlowdialLite.entitlements,
+				Licenses/Sparkle.txt,
+				Model/SparkleUpdater.swift,
 			);
 			target = CA0000000000000000000026 /* Glowdial Lite */;
 		};
@@ -55,6 +60,7 @@
 			files = (
 				CA0000000000000000000001 /* DisplayControl in Frameworks */,
 				CA0000000000000000000020 /* HardwareControl in Frameworks */,
+				CA000000000000000000002D /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -108,6 +114,7 @@
 			packageProductDependencies = (
 				CA0000000000000000000002 /* DisplayControl */,
 				CA0000000000000000000021 /* HardwareControl */,
+				CA000000000000000000002E /* Sparkle */,
 			);
 			productName = Glowdial;
 			productReference = CA0000000000000000000003 /* Glowdial.app */;
@@ -158,6 +165,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				CA0000000000000000000016 /* XCLocalSwiftPackageReference "Packages/DisplayControl" */,
+				CA000000000000000000002F /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CA0000000000000000000008 /* Products */;
@@ -247,6 +255,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Glowdial/Glowdial-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
@@ -273,6 +282,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Glowdial/Glowdial-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
@@ -380,6 +390,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		CA000000000000000000002F /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		CA0000000000000000000002 /* DisplayControl */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -392,6 +413,11 @@
 		CA0000000000000000000023 /* DisplayControl */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DisplayControl;
+		};
+		CA000000000000000000002E /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA000000000000000000002F /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

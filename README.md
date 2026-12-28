@@ -2,7 +2,7 @@
 
 Change the brightness of every display from the Mac menu bar.
 
-**Privacy first:** no permissions, no data collection, no internet connection.
+**Privacy first:** no permissions and no data collection. It goes online only for updates, and only if you want.
 
 ## Two versions
 
@@ -12,6 +12,7 @@ Change the brightness of every display from the Mac menu bar.
 | **Built-in and Apple displays** | Changes the backlight | Makes the picture darker |
 | **Monitors with DDC/CI turned on in their own menu** | Changes the backlight | Makes the picture darker |
 | **All other displays** | Makes the picture darker | Makes the picture darker |
+| **Updates** | From GitHub, inside the app | From the Mac App Store |
 
 **Why two?** The Mac App Store allows only functions that Apple documents, and macOS has none that change the backlight. Glowdial uses undocumented ones, and Glowdial Lite leaves them out. When macOS gets a public way, [Glowdial Lite goes away](https://github.com/lelledev/glowdial/issues/2).
 
@@ -68,6 +69,7 @@ Use only one of them at a time, because both change the same displays.
 | **Display list** | Shows which display is main, extended or a mirror. You can turn off the ones that Glowdial should leave alone. |
 | **Automatic detection** | Finds displays when they connect or wake up. **Detect Displays** searches again. |
 | **Automation** | Sets brightness from Shortcuts, Spotlight and Siri. |
+| **Updates** ² | Glowdial asks if it can look for a new version every day. You can also check yourself in the settings. It installs nothing until you click. |
 | **Clean quit** | When you quit, each display goes back to how it was before. |
 | **Light and dark icon** | The app icon has a light and a dark version. To switch it with light and dark mode, open Appearance in System Settings and set **Icon & widget style** to **Dark**, then **Auto**. |
 
@@ -107,7 +109,7 @@ Good to know:
 ## Privacy
 
 - No accounts, analytics or ads.
-- No network access. Glowdial runs in the App Sandbox, so macOS blocks it from connecting to the internet.
+- No internet connection, except for [updates](#updates) of Glowdial. Glowdial Lite never goes online.
 - No permissions: no Accessibility, Input Monitoring, Screen Recording or location.
 - No access to your files.
 
@@ -125,15 +127,34 @@ This is everything Glowdial uses, and why. Glowdial Lite doesn't use the ones ma
 | Position of the pointer | To change the display that you're working on |
 | Light or dark mode | To change brightness by day and night |
 | Login item | To open at login, only if you turn it on. macOS may show a notice. |
+| Internet connection † | To find and download updates |
 
-In Glowdial, the App Sandbox has two exceptions, for the control channel (`DCPAVServiceProxyUserClient`) and the brightness service (`com.apple.backlightd`). Glowdial Lite has none.
+Both apps run in the App Sandbox. Glowdial Lite has no exceptions to it. Glowdial has these:
+
+| Exception | What it's for |
+| --- | --- |
+| `DCPAVServiceProxyUserClient` | The control channel |
+| `com.apple.backlightd` | The brightness service |
+| `dev.lelle.glowdial-spks` and `-spki` | To talk to the installer of updates |
 
 The links in the settings open in your browser.
+
+### Updates
+
+Glowdial looks for updates only if you allow it, or when you click **Check for Updates…**.
+
+- It connects only to GitHub, where the releases are.
+- GitHub sees what every website sees, such as your IP address and language, and the version of Glowdial. Glowdial sends nothing else.
+- [Sparkle](https://sparkle-project.org), which is open source, does the download and the installation in separate processes. The sandbox still blocks Glowdial itself from the internet.
+- Glowdial installs an update only if it's signed with Glowdial's own key.
+
+### What stays on your Mac
 
 Glowdial saves these things, only on your Mac:
 
 - Your settings and shortcuts
 - Brightness levels and names, with an identifier for each display
+- For updates †: if it can look for them, when it last did, and a version that you skipped
 
 When you quit, your displays get their earlier brightness back, and Glowdial deletes its record of it. Your settings stay. When you log out or restart the Mac, the brightness stays as it is.
 
@@ -183,9 +204,8 @@ Good to know:
 | Open source project | License | Why it's here |
 | --- | --- | --- |
 | [MonitorControl](https://github.com/MonitorControl/MonitorControl) | MIT | Showed how to control monitors on Apple silicon |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | [MIT and others](Glowdial/Licenses/Sparkle.txt) | Updates Glowdial. Not in Glowdial Lite. |
 | [Swift](https://github.com/swiftlang/swift) | Apache 2.0 | The language that Glowdial is written in |
-
-Glowdial includes no third-party packages.
 
 ## License
 

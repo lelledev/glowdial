@@ -49,7 +49,7 @@ struct MenuContent: View {
         [
             showsSettings, store.isLoading, store.connected.map(\.id), store.displays.map(\.id),
             store.usesOneBrightness, store.matchesDisplays, store.allowsExtraDimming, dayNight.isEnabled,
-            center.usesBrightnessKeys, center.usesCustomShortcuts,
+            center.usesBrightnessKeys, center.usesCustomShortcuts, Edition.updater?.newVersion,
         ]
     }
 
@@ -124,6 +124,11 @@ private struct BrightnessPage: View {
                 }
             }
             MenuSeparator()
+
+            if let updater = Edition.updater, let version = updater.newVersion {
+                Button("Update to Version \(version)…") { updater.check() }
+                    .buttonStyle(MenuRowButtonStyle())
+            }
 
             Button("\(Edition.name) Settings…", action: openSettings)
                 .keyboardShortcut(",")

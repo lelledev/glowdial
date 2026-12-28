@@ -1,7 +1,14 @@
 version: 2
 updates:
-  # Glowdial has no third-party packages, so only the workflows need updates.
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
+  # Sparkle, the only third-party package.
+  - package-ecosystem: swift
     directory: /
     schedule:
       interval: monthly

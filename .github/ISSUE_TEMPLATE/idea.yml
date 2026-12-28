@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Glowdial asks for no permissions and never connects to the internet. Ideas that keep it that way fit best.
+        Glowdial asks for no permissions, and goes online only to check for updates. Ideas that keep it that way fit best.
 
         Issues are public, so leave out anything private.
   - type: checkboxes

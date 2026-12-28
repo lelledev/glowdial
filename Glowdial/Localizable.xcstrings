@@ -4,6 +4,22 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ %@. Goes online only for updates, collects no data." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@. Goes online only for updates, collects no data."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@. Goes online only for updates, collects no data."
+          }
+        }
+      }
+    },
     "%@ %@. Never goes online, collects no data." : {
       "localizations" : {
         "en" : {
@@ -166,6 +182,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brightness Keys"
+          }
+        }
+      }
+    },
+    "Check for updates every day" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates every day"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
           }
         }
       }
@@ -678,6 +714,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type Shortcut…"
+          }
+        }
+      }
+    },
+    "Update to Version %@…" : {
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update to Version %@…"
           }
         }
       }
