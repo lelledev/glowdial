@@ -4,18 +4,18 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ %@. Goes online only for updates, collects no data." : {
+    "%@ %@. Online only for updates, collects no data." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ %2$@. Goes online only for updates, collects no data."
+            "value" : "%1$@ %2$@. Online only for updates, collects no data."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@. Goes online only for updates, collects no data."
+            "value" : "%1$@ %2$@. Online only for updates, collects no data."
           }
         }
       }

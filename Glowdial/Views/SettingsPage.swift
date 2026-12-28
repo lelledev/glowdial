@@ -499,7 +499,7 @@ private struct SettingsFooter: View {
             if Edition.updater == nil {
                 SettingsNote("\(Edition.name) \(Bundle.main.version). Never goes online, collects no data.")
             } else {
-                SettingsNote("\(Edition.name) \(Bundle.main.version). Goes online only for updates, collects no data.")
+                SettingsNote("\(Edition.name) \(Bundle.main.version). Online only for updates, collects no data.")
             }
             HStack(spacing: 12) {
                 Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }

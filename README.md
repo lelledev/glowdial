@@ -144,7 +144,7 @@ The links in the settings open in your browser.
 Glowdial looks for updates only if you allow it, or when you click **Check for Updates…**.
 
 - It connects only to GitHub, where the releases are.
-- GitHub sees what every website sees, such as your IP address and language, and the version of Glowdial. Glowdial sends nothing else.
+- GitHub sees what every website sees, such as your IP address and language, and the versions of Glowdial and Sparkle. Nothing else is sent.
 - [Sparkle](https://sparkle-project.org), which is open source, does the download and the installation in separate processes. The sandbox still blocks Glowdial itself from the internet.
 - Glowdial installs an update only if it's signed with Glowdial's own key.
 
