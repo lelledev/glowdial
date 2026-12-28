@@ -490,9 +490,9 @@ private struct UpdateSettings: View {
 
 /// Which version this is, with links that open in the browser.
 private struct SettingsFooter: View {
-    private static let website = URL(string: "https://lelle.dev/glowdial")!
+    private static let website = URL(string: "https://glowdial.lelle.dev/")!
     // Apps in the Mac App Store need this link.
-    private static let privacyPolicy = URL(string: "https://lelle.dev/glowdial/privacy")!
+    private static let privacyPolicy = URL(string: "https://glowdial.lelle.dev/privacy")!
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -502,7 +502,7 @@ private struct SettingsFooter: View {
                 SettingsNote("\(Edition.name) \(Bundle.main.version). Online only for updates, collects no data.")
             }
             HStack(spacing: 12) {
-                Link(destination: Self.website) { Text(verbatim: "lelle.dev/glowdial") }
+                Link(destination: Self.website) { Text(verbatim: "glowdial.lelle.dev") }
                 Link("Privacy Policy", destination: Self.privacyPolicy)
             }
             .font(.caption)
