@@ -9,10 +9,13 @@
 	<array>
 		<string>DCPAVServiceProxyUserClient</string>
 	</array>
-	<!-- The system service that changes the brightness of built-in and Apple displays. -->
+	<!-- The system service that changes the brightness of built-in and Apple displays,
+	     and the two names that Sparkle's installer answers to while it installs an update. -->
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>com.apple.backlightd</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
 	</array>
 </dict>
 </plist>

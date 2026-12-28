@@ -91,6 +91,16 @@ jobs:
               CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER))
           done
 
+      # Xcode signs Sparkle.framework, but not the tools inside it. Then everything around them needs a new signature.
+      - name: Sign Sparkle's tools
+        run: |
+          app=build/DerivedData/Build/Products/Release/Glowdial.app
+          sparkle=$app/Contents/Frameworks/Sparkle.framework
+          for code in "$sparkle"/Versions/B/{XPCServices/Installer.xpc,XPCServices/Downloader.xpc,Autoupdate,Updater.app} "$sparkle" "$app"; do
+            codesign --force --sign "Developer ID Application" --options runtime --timestamp \
+              --preserve-metadata=entitlements "$code"
+          done
+
       - name: Have Apple check both apps for malware
         env:
           KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
@@ -110,10 +120,30 @@ jobs:
             ditto -c -k --keepParent "$path" "release/${app// /-}-$VERSION.zip"
           done
 
+      # Glowdial reads appcast.xml from the latest release to find updates, and shows the notes in it.
+      - name: Write the notes and the list of updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          mkdir updates
+          cp "release/Glowdial-$VERSION.zip" updates
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body \
+            > "updates/Glowdial-$VERSION.md"
+          build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast \
+            --ed-key-file - --embed-release-notes -o release/appcast.xml \
+            --link "https://github.com/$GITHUB_REPOSITORY/releases" \
+            --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" \
+            updates <<< "$KEY"
+          # With the wrong key, the tool only prints a warning.
+          grep -q edSignature release/appcast.xml || { echo "::error::SPARKLE_PRIVATE_KEY doesn't match SUPublicEDKey"; exit 1; }
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*.zip --verify-tag --generate-notes --title "Glowdial $VERSION"
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --verify-tag --notes-file "updates/Glowdial-$VERSION.md" --title "Glowdial $VERSION"
 
   app-store:
     name: Upload Glowdial Lite to App Store Connect

@@ -20,11 +20,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayStore.shared.start()
         ShortcutCenter.shared.start()
         DayNight.shared.start()
+        Edition.updater?.start()
     }
 
     /// Quitting puts the displays back as they were.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // When the person logs out or restarts, the brightness stays.
+        // After an update the app opens again, so the brightness stays.
+        if Edition.updater?.isRelaunching == true { return .terminateNow }
+        // When the person logs out or restarts, it stays too.
         let event = NSAppleEventManager.shared().currentAppleEvent
         if event?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil { return .terminateNow }
 
