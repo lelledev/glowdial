@@ -4,22 +4,6 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ %@. Online only for updates, collects no data." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@. Online only for updates, collects no data."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@. Online only for updates, collects no data."
-          }
-        }
-      }
-    },
     "%@ %@. Never goes online, collects no data." : {
       "localizations" : {
         "en" : {
@@ -32,6 +16,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$@. Never goes online, collects no data."
+          }
+        }
+      }
+    },
+    "%@ %@. Online only for updates, collects no data." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@. Online only for updates, collects no data."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@. Online only for updates, collects no data."
           }
         }
       }
