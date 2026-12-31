@@ -34,8 +34,10 @@ public actor BrightnessController {
     /// The monitors that take commands, with what each one reported when it was found.
     private var readings: [CGDirectDisplayID: DDCReading] = [:]
 
-    /// The color tables that displays had before extra dimming made them darker.
+    /// The color tables that displays had before the app made them darker.
     private var originalColors: [CGDirectDisplayID: ColorTable] = [:]
+    /// The displays that have no other brightness than a darker picture.
+    private var dimmedInSoftware: Set<CGDirectDisplayID> = []
 
     /// - Parameter makeBacklight: Without it, all displays are dimmed in software.
     public init(makeBacklight: (@Sendable () -> any Backlight)? = nil) {
@@ -53,6 +55,7 @@ public actor BrightnessController {
         scales: [CGDirectDisplayID: BrightnessScale] = [:]
     ) -> [DisplayStatus] {
         originalColors = originalColors.filter { displays.contains($0.key) || ignored.contains($0.key) }
+        dimmedInSoftware = dimmedInSoftware.filter { displays.contains($0) || ignored.contains($0) }
         // These read `backlight`, so they have to be done before `findMonitors` changes it. Swift stops the
         // app when a value is read during its own change.
         let external = displays.filter { systemBrightness(of: $0) == nil }
@@ -60,6 +63,11 @@ public actor BrightnessController {
         readings = backlight?.findMonitors(external, ignoring: ignoredExternal) ?? [:]
         for (id, reading) in readings where scales[id, default: .full].brightness(of: reading) > 0 {
             // Someone raised the backlight with the monitor's own buttons, so extra dimming is over.
+            setPictureLevel(1, of: id)
+        }
+        for id in dimmedInSoftware where readings[id] != nil || systemBrightness(of: id) != nil {
+            // The backlight does the work from now on, for example because the person turned on DDC/CI.
+            dimmedInSoftware.remove(id)
             setPictureLevel(1, of: id)
         }
 
@@ -101,19 +109,21 @@ public actor BrightnessController {
             guard let backlight, let reading = readings[id] else { return false }
             return backlight.setMonitor(id, to: scale.value(at: brightness, maximum: reading.maximum))
         case .software:
-            let level = CGGammaValue(Self.softwareMinimum + scale.level(at: brightness) * (1 - Self.softwareMinimum))
-            return CGSetDisplayTransferByFormula(id, 0, level, 1, 0, level, 1, 0, level, 1) == .success
+            dimmedInSoftware.insert(id)
+            return setPictureLevel(
+                Self.softwareMinimum + scale.level(at: brightness) * (1 - Self.softwareMinimum), of: id
+            )
         }
     }
 
-    /// Makes the picture of a monitor darker, or gives it its own colors back at 1.
-    private func setPictureLevel(_ level: Double, of id: CGDirectDisplayID) {
+    /// Makes the picture of a display darker, or gives it its own colors back at 1.
+    @discardableResult
+    private func setPictureLevel(_ level: Double, of id: CGDirectDisplayID) -> Bool {
         guard level < 1 else {
-            _ = originalColors.removeValue(forKey: id)?.apply(to: id, level: 1)
-            return
+            return originalColors.removeValue(forKey: id)?.apply(to: id, level: 1) ?? true
         }
-        guard let original = originalColors[id] ?? ColorTable(of: id) else { return }
+        guard let original = originalColors[id] ?? ColorTable(of: id) else { return false }
         originalColors[id] = original
-        _ = original.apply(to: id, level: level)
+        return original.apply(to: id, level: level)
     }
 }
