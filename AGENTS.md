@@ -8,9 +8,10 @@ The README is the public description of the app, so it must match the code on `m
 - **Minimum requirements:** when the deployment target or the supported hardware changes.
 - **Issues and ideas:** when the issue forms in `.github/ISSUE_TEMPLATE` change. Update the forms when the text in Settings that they quote changes.
 - **Credits:** when a change adds or removes open source software, with its license.
-- **Known issues:** when a change fixes one, or when a new one is found.
 
 List only what is in the code, not what is planned. Keep the README short and easy to read: prefer a table row or a list item to a paragraph.
+
+Known issues are [issues on GitHub](https://github.com/lelledev/glowdial/issues), not in the README. Open one when a new problem is found, and close it when a change fixes it.
 
 ## Two versions
 
