@@ -158,17 +158,9 @@ Glowdial saves these things, only on your Mac:
 
 When you quit, your displays get their earlier brightness back, and Glowdial deletes its record of it. Your settings stay. When you log out or restart the Mac, the brightness stays as it is.
 
-## Known issues
-
-| Issue | Why | What to do |
-| --- | --- | --- |
-| **A USB-C monitor stops getting brighter partway**, for example at 25% | Most likely, the monitor gets too little power. | Use another power source: a charger in its second USB-C port, or a USB-C port that gives more power. |
-| **Making the picture darker does nothing on some Macs**: M5 Pro, M5 Max and MacBook Neo | macOS accepts the change, but [doesn't show it](https://developer.apple.com/forums/thread/819331). This also affects extra dimming. | Nothing yet. Displays whose backlight Glowdial changes still work. |
-| **Glowdial doesn't work at the login screen** | It can open only after you log in. Working there would take a helper installed with an administrator password. | Nothing. Monitors with DDC/CI usually keep their brightness. Other dimming comes back when Glowdial opens. |
-
 ## Issues and ideas
 
-1. Check the [known issues](#known-issues) and the [existing issues](https://github.com/lelledev/glowdial/issues?q=is%3Aissue).
+1. Check the [existing issues](https://github.com/lelledev/glowdial/issues?q=is%3Aissue).
 2. [Open a new issue](https://github.com/lelledev/glowdial/issues/new/choose) and choose **Bug report** or **Idea**. You need a free GitHub account.
 3. For a bug, have the name and number of your version, the macOS version, your Mac and the display's model ready.
 
