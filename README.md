@@ -120,6 +120,7 @@ This is everything Glowdial uses, and why. Glowdial Lite doesn't use the ones ma
 | Control channel of external monitors † | To read and change their backlight |
 | macOS brightness service † | To change the backlight of built-in and Apple displays |
 | Color tables of displays | To make the picture darker, for extra dimming and displays without DDC/CI |
+| Name of the Mac's chip | To know if color tables work on this Mac |
 | Name and model of displays | To show the name and to control the right monitor |
 | Serial number of displays † | To tell two monitors of the same model apart |
 | Main, extended or mirror | To show it next to the display |
@@ -163,7 +164,7 @@ When you quit, your displays get their earlier brightness back, and Glowdial del
 | Issue | Why | What to do |
 | --- | --- | --- |
 | **A USB-C monitor stops getting brighter partway**, for example at 25% | Most likely, the monitor gets too little power. | Use another power source: a charger in its second USB-C port, or a USB-C port that gives more power. |
-| **Making the picture darker does nothing on some Macs**: M5 Pro, M5 Max and MacBook Neo | macOS accepts the change, but [doesn't show it](https://developer.apple.com/forums/thread/819331). This also affects extra dimming. | Nothing yet. Displays whose backlight Glowdial changes still work. |
+| **A darker picture also darkens screenshots, but not the pointer**, on Macs with M5 Pro or M5 Max and on MacBook Neo | There, macOS [ignores darker color tables](https://developer.apple.com/forums/thread/819331), so a see-through black window covers the display instead. | Set the display to 100% before you take a screenshot. |
 | **Glowdial doesn't work at the login screen** | It can open only after you log in. Working there would take a helper installed with an administrator password. | Nothing. Monitors with DDC/CI usually keep their brightness. Other dimming comes back when Glowdial opens. |
 
 ## Issues and ideas

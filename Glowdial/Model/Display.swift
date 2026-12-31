@@ -67,7 +67,9 @@ final class DisplayStore {
     /// Whether the app has changed a display's color tables since it opened.
     @ObservationIgnored private(set) var hasDimmedInSoftware = false
 
-    @ObservationIgnored private let controller = BrightnessController(makeBacklight: Edition.makeBacklight)
+    @ObservationIgnored private let controller = BrightnessController(
+        makeBacklight: Edition.makeBacklight, dimPicture: DimmingOverlay.isNeeded ? DimmingOverlay.dim : nil
+    )
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var pending: [CGDirectDisplayID: Double] = [:]
     @ObservationIgnored private var writers: Set<CGDirectDisplayID> = []
