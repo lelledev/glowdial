@@ -71,6 +71,14 @@ final class DisplayStore {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var pending: [CGDirectDisplayID: Double] = [:]
     @ObservationIgnored private var writers: Set<CGDirectDisplayID> = []
+    /// The brightness that displays got since the present search began, by display. What the search
+    /// finds is older than that.
+    @ObservationIgnored private var changesDuringSearch: [String: Double] = [:]
+    /// The last brightness of each monitor that took commands since the app opened, by display.
+    @ObservationIgnored private var answeredBefore: [String: Double] = [:]
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    /// How long to wait before each new search for a monitor that is slow to wake up.
+    private static let retryDelays: [Duration] = [.seconds(3), .seconds(5), .seconds(10)]
     /// Whether the app is quitting, so that nothing changes the displays after `undoChanges`.
     @ObservationIgnored private var isUndoing = false
     /// The differences that are kept when all displays move together, until a display changes by itself.
@@ -135,9 +143,12 @@ final class DisplayStore {
 
     // MARK: Reading
 
-    func refresh(after delay: Duration = .zero) {
+    /// - Parameter retries: How many times to search again when a monitor that took commands before
+    ///   doesn't answer.
+    func refresh(after delay: Duration = .zero, retries: Int = retryDelays.count) {
         guard !isUndoing else { return }
         refreshTask?.cancel()
+        retryTask?.cancel()
         refreshTask = Task {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
@@ -151,18 +162,35 @@ final class DisplayStore {
             connected = screens
             let used = screens.filter { !ignored.contains($0.uuid) }
             let unused = screens.filter { ignored.contains($0.uuid) }
+            changesDuringSearch = [:]
             let statuses = await controller.inspect(
                 used.map(\.id), ignoring: unused.map(\.id),
                 scales: Dictionary(used.map { ($0.id, scale(of: $0.uuid)) }) { first, _ in first }
             )
             guard !Task.isCancelled else { return }
 
+            var isWaiting = false
             displays = zip(used, statuses).map { screen, status in
-                Display(
+                // Software dimming would come on top of the backlight, so first give the monitor more time.
+                if status.method == .software, retries > 0, let brightness = answeredBefore[screen.uuid] {
+                    isWaiting = true
+                    return Display(screen, method: .monitor, brightness: brightness)
+                }
+                return Display(
                     screen,
                     method: status.method,
                     brightness: brightness(of: screen, status: status)
                 )
+            }
+            for display in displays {
+                answeredBefore[display.uuid] = display.method == .monitor ? display.brightness : nil
+            }
+            if isWaiting {
+                retryTask = Task {
+                    try? await Task.sleep(for: Self.retryDelays[Self.retryDelays.count - retries])
+                    guard !Task.isCancelled else { return }
+                    refresh(retries: retries - 1)
+                }
             }
             group = nil
             isLoading = false
@@ -171,9 +199,12 @@ final class DisplayStore {
             DayNight.shared.update()
             if usesOneBrightness { matchBrightness() }
 
-            // macOS resets software dimming when the displays change.
-            for display in displays where isDimmedInSoftware(display) {
-                apply(display.brightness, to: display)
+            // macOS resets software dimming when the displays change. A display that changed during the
+            // search may also need another kind of command now.
+            for display in displays
+            where display.method == .software || isDimmedInSoftware(display)
+                || changesDuringSearch[display.uuid] != nil {
+                send(display.brightness, to: display)
             }
         }
     }
@@ -181,16 +212,21 @@ final class DisplayStore {
     /// The brightness that a display reports, or the saved one for what it can't report.
     private func brightness(of display: ConnectedDisplay, status: DisplayStatus) -> Double {
         guard let brightness = status.brightness else { return Preferences.softwareBrightness(for: display.uuid) }
+        if let newer = changesDuringSearch[display.uuid] { return newer }
         guard allowsExtraDimming, status.method == .monitor, brightness == 0 else { return brightness }
         return Preferences.extraDimming[display.uuid] ?? 0
     }
 
     /// Whether the app makes the picture of a display darker now.
     private func isDimmedInSoftware(_ display: Display) -> Bool {
+        isDimmedInSoftware(display, at: display.brightness)
+    }
+
+    private func isDimmedInSoftware(_ display: Display, at brightness: Double) -> Bool {
         switch display.method {
         case .system: false
-        case .monitor: display.brightness < 0
-        case .software: display.brightness < 1
+        case .monitor: brightness < 0
+        case .software: scale(of: display.uuid).level(at: brightness) < 1
         }
     }
 
@@ -200,6 +236,8 @@ final class DisplayStore {
 
     /// Leaves a display alone from now on, or starts to change it again.
     func setIgnored(_ isIgnored: Bool, _ display: ConnectedDisplay) {
+        // Otherwise the display would keep the level that it only shows for a moment.
+        stopPreview()
         // From here on, its level is the person's own choice, and not something to undo.
         Preferences.originalLevels[display.uuid] = nil
         if isIgnored {
@@ -229,7 +267,8 @@ final class DisplayStore {
 
     /// Searches for displays again and returns when the search is done.
     func detect() async {
-        refresh()
+        // The person waits for this, and may have just turned off DDC/CI, so what it finds counts at once.
+        refresh(retries: 0)
         // Another search may replace this one, and then that one has the result.
         while let task = refreshTask {
             await task.value
@@ -241,14 +280,14 @@ final class DisplayStore {
     func waitUntilLoaded() async {
         if refreshTask == nil { refresh() }
         // A cancelled search ends early, and by then `refreshTask` is the one that replaced it.
-        while isLoading, let refreshTask { await refreshTask.value }
+        while isLoading, !isUndoing, let refreshTask { await refreshTask.value }
     }
 
     /// Picks up changes that macOS made, such as automatic brightness.
-    func refreshSystemBrightness() async {
-        for display in displays where display.method == .system {
+    func refreshSystemBrightness(of changed: [Display]? = nil) async {
+        for display in changed ?? displays where display.method == .system {
             if let brightness = await controller.systemBrightness(of: display.id, scale: scale(of: display.uuid)),
-               previewedEnd == nil, pending[display.id] == nil, brightness != display.brightness {
+               previewedEnd == nil, !writers.contains(display.id), brightness != display.brightness {
                 group = nil
                 display.brightness = brightness
             }
@@ -311,17 +350,17 @@ final class DisplayStore {
     private func apply(_ brightness: Double, to display: Display) {
         let brightness = min(max(brightness, range(of: display).lowerBound), 1)
         display.brightness = brightness
+        changesDuringSearch[display.uuid] = brightness
         switch display.method {
         case .system:
             break
         case .monitor:
-            if brightness < 0 { hasDimmedInSoftware = true }
+            answeredBefore[display.uuid] = brightness
             let extraDimming = brightness < 0 ? brightness : nil
             if Preferences.extraDimming[display.uuid] != extraDimming {
                 Preferences.extraDimming[display.uuid] = extraDimming
             }
         case .software:
-            hasDimmedInSoftware = true
             Preferences.setSoftwareBrightness(brightness, for: display.uuid)
         }
         send(brightness, to: display)
@@ -330,6 +369,7 @@ final class DisplayStore {
     /// Sends a brightness to a display, without a change to the one that the app shows and saves.
     private func send(_ brightness: Double, to display: Display) {
         guard !isUndoing else { return }
+        if isDimmedInSoftware(display, at: brightness) { hasDimmedInSoftware = true }
         pending[display.id] = brightness
         // A slider moves faster than a monitor can follow, so each display has one
         // writer that sends only the latest value.
@@ -341,8 +381,12 @@ final class DisplayStore {
                 Preferences.originalLevels[display.uuid] = level
             }
             while let next = pending.removeValue(forKey: display.id) {
-                let scale = self.scale(of: display.uuid)
-                if await controller.setBrightness(next, of: display.id, using: display.method, scale: scale) {
+                // A search may have found another way to control the display since this began.
+                let method = displays.first { $0.id == display.id }?.method ?? display.method
+                // An ignored display gets its whole picture back, not the matched one.
+                let isLeftAlone = method == .software && ignored.contains(display.uuid)
+                let scale = isLeftAlone ? .full : self.scale(of: display.uuid)
+                if await controller.setBrightness(next, of: display.id, using: method, scale: scale) {
                     DayNight.shared.didSetBrightness(of: display)
                 }
             }
@@ -355,6 +399,7 @@ final class DisplayStore {
     func undoChanges() async {
         isUndoing = true
         refreshTask?.cancel()
+        retryTask?.cancel()
         previewTask?.cancel()
         pending = [:]
         while !writers.isEmpty, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
@@ -371,7 +416,14 @@ final class DisplayStore {
     }
 
     /// Moves the brightness one step and shows the result on screen.
-    func step(up: Bool, target: ShortcutTarget) {
+    ///
+    /// - Parameter isRepeat: Whether the key is still down since the last step.
+    func step(up: Bool, target: ShortcutTarget, isRepeat: Bool = false) async {
+        if !isRepeat {
+            // macOS may have changed its own displays since the last step, for example with automatic brightness.
+            let isShared = usesOneBrightness || target == .allDisplays
+            await refreshSystemBrightness(of: isShared ? displays : displayWithPointer.map { [$0] } ?? [])
+        }
         guard !isUndoing else { return }
         if usesOneBrightness || target == .allDisplays {
             setSharedBrightness(BrightnessStep.next(from: sharedBrightness, up: up, minimum: sharedRange.lowerBound))

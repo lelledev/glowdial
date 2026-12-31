@@ -103,10 +103,10 @@ final class ShortcutCenter {
         repeatTask?.cancel()
         guard isPressed else { return }
         repeatTask = Task {
-            DisplayStore.shared.step(up: action == .increase, target: target())
+            await DisplayStore.shared.step(up: action == .increase, target: target())
             try? await Task.sleep(for: .seconds(NSEvent.keyRepeatDelay))
             while !Task.isCancelled {
-                DisplayStore.shared.step(up: action == .increase, target: target())
+                await DisplayStore.shared.step(up: action == .increase, target: target(), isRepeat: true)
                 try? await Task.sleep(for: .seconds(max(NSEvent.keyRepeatInterval, 0.05)))
             }
         }
