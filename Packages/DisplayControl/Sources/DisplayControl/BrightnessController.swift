@@ -34,14 +34,22 @@ public actor BrightnessController {
     /// The monitors that take commands, with what each one reported when it was found.
     private var readings: [CGDirectDisplayID: DDCReading] = [:]
 
+    /// Makes pictures darker in another way than with color tables.
+    private let dimPicture: DimPicture?
     /// The color tables that displays had before the app made them darker.
     private var originalColors: [CGDirectDisplayID: ColorTable] = [:]
     /// The displays that have no other brightness than a darker picture.
     private var dimmedInSoftware: Set<CGDirectDisplayID> = []
 
-    /// - Parameter makeBacklight: Without it, all displays are dimmed in software.
-    public init(makeBacklight: (@Sendable () -> any Backlight)? = nil) {
+    /// Gives a display a signal level of white from 0 to 1, where 1 is its own picture.
+    public typealias DimPicture = @Sendable (_ id: CGDirectDisplayID, _ level: Double) -> Void
+
+    /// - Parameters:
+    ///   - makeBacklight: Without it, all displays are dimmed in software.
+    ///   - dimPicture: For Macs on which color tables do nothing.
+    public init(makeBacklight: (@Sendable () -> any Backlight)? = nil, dimPicture: DimPicture? = nil) {
         backlight = makeBacklight?()
+        self.dimPicture = dimPicture
     }
 
     /// Finds out how each display can be controlled, and its current brightness.
@@ -119,6 +127,10 @@ public actor BrightnessController {
     /// Makes the picture of a display darker, or gives it its own colors back at 1.
     @discardableResult
     private func setPictureLevel(_ level: Double, of id: CGDirectDisplayID) -> Bool {
+        if let dimPicture {
+            dimPicture(id, level)
+            return true
+        }
         guard level < 1 else {
             return originalColors.removeValue(forKey: id)?.apply(to: id, level: 1) ?? true
         }

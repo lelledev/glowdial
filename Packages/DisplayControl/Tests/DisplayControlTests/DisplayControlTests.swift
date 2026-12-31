@@ -151,6 +151,16 @@ struct BrightnessControllerTests {
         #expect(await !controller.setBrightness(1, of: 1, using: .system))
     }
 
+    @Test func dimsThePictureInAnotherWay() async {
+        await confirmation(expectedCount: 1) { dimmed in
+            let controller = BrightnessController(dimPicture: { id, level in
+                #expect(id == 1 && abs(level - 0.575) < 0.0001)
+                dimmed()
+            })
+            #expect(await controller.setBrightness(0.5, of: 1, using: .software))
+        }
+    }
+
     /// Without the right order, Swift stops the app here, each time that it opens.
     @Test func findsMonitorsWithABacklight() async {
         let controller = BrightnessController { FakeBacklight() }

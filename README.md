@@ -120,6 +120,7 @@ This is everything Glowdial uses, and why. Glowdial Lite doesn't use the ones ma
 | Control channel of external monitors † | To read and change their backlight |
 | macOS brightness service † | To change the backlight of built-in and Apple displays |
 | Color tables of displays | To make the picture darker, for extra dimming and displays without DDC/CI |
+| Name of the Mac's chip | To know if color tables work on this Mac |
 | Name and model of displays | To show the name and to control the right monitor |
 | Serial number of displays † | To tell two monitors of the same model apart |
 | Main, extended or mirror | To show it next to the display |
